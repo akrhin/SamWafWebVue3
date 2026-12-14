@@ -79,6 +79,58 @@
           <t-icon name="info-circle" />
           <span>{{ t('page.visit_log.detail.payload_missing') }}</span>
         </div>
+
+        <!-- P0/P1 检测归因摘要条与一键按字段加白 -->
+        <div
+          v-if="parsedMatchDetail"
+          class="vd-match-bar"
+          :class="{ 'vd-match-bar--ineligible': !parsedMatchDetail.allow_field_eligible }"
+        >
+          <div class="vd-match-left">
+            <div class="vd-match-head">
+              <span class="vd-match-title">{{ t('page.visit_log.detail.match_detail.title') }}</span>
+              <t-tag theme="primary" variant="light" size="small">{{ parsedMatchDetail.module }}</t-tag>
+              <t-tag v-if="matchEngineLabel" theme="default" variant="light" size="small">{{ matchEngineLabel }}</t-tag>
+            </div>
+            <div class="vd-match-kv">
+              <span class="vd-match-item">
+                <span class="vd-match-k">{{ t('page.visit_log.detail.match_detail.location') }}：</span>
+                <code class="vd-match-code">{{ matchLocationLabel }}</code>
+              </span>
+              <span v-if="parsedMatchDetail.field" class="vd-match-item">
+                <span class="vd-match-k">{{ t('page.visit_log.detail.match_detail.field') }}：</span>
+                <code class="vd-match-code">{{ parsedMatchDetail.field }}</code>
+                <t-tooltip :content="t('common.copy')">
+                  <a class="vd-copy" @click="copyText(parsedMatchDetail.field)"><t-icon name="file-copy" /></a>
+                </t-tooltip>
+              </span>
+              <span v-if="parsedMatchDetail.sample" class="vd-match-item">
+                <span class="vd-match-k">{{ t('page.visit_log.detail.match_detail.sample') }}：</span>
+                <code class="vd-match-sample">{{ parsedMatchDetail.sample }}</code>
+              </span>
+            </div>
+          </div>
+          <div class="vd-match-right">
+            <template v-if="parsedMatchDetail.allow_field_eligible && detail_data.host_code">
+              <t-button theme="primary" size="small" @click="quickAllowDialogVisible = true">
+                {{ t('page.visit_log.detail.match_detail.allow_field_btn') }}
+              </t-button>
+              <span class="vd-match-hint">{{ t('page.visit_log.detail.match_detail.allow_field_hint') }}</span>
+            </template>
+            <template v-else>
+              <t-tag theme="warning" variant="light" size="small">
+                {{ t('page.visit_log.detail.match_detail.ineligible_tag') }}
+              </t-tag>
+              <span class="vd-match-hint">
+                {{
+                  parsedMatchDetail.ambiguous
+                    ? t('page.visit_log.detail.match_detail.ineligible_ambiguous')
+                    : t('page.visit_log.detail.match_detail.ineligible_non_field')
+                }}
+              </span>
+            </template>
+          </div>
+        </div>
       </div>
 
       <!-- 关键指标带 -->
@@ -367,6 +419,15 @@
         </t-form-item>
       </t-form>
     </t-dialog>
+
+    <quick-allow-field-dialog
+      v-model:visible="quickAllowDialogVisible"
+      :host-code="detail_data.host_code || ''"
+      :host-name="detail_data.host || ''"
+      :req-uuid="detail_data.req_uuid || ''"
+      :raw-url="detail_data.url || ''"
+      :match-detail="parsedMatchDetail || {}"
+    />
   </div>
 </template>
 
@@ -388,6 +449,7 @@ import bus from '@/utils/bus';
 import { geWebLogDetail, getHeaderCopyDetail } from '@/apis/waflog/attacklog';
 import { wafIPBlockAddApi } from '@/apis/ipblock';
 import { edit_system_config_api, get_detail_by_item_api } from '@/apis/systemconfig';
+import QuickAllowFieldDialog from '../components/QuickAllowFieldDialog.vue';
 
 // 可映射到规则引擎请求侧字段的报文块，必须与规则编辑页 setRuleContentByMode 的 case 一一对应：
 // url/header/user_agent/cookies/body 是同名字段；post_form 在规则编辑页映射到 POST_FORM。
@@ -413,6 +475,30 @@ const detail_data = ref<Record<string, any>>({});
 const detailLoaded = ref(false); // 详情已返回（payloadMissing 提示要等数据回来再判断）
 const detailError = ref('');
 const quickAddRuleChecked = ref(false);
+const quickAllowDialogVisible = ref(false);
+const parsedMatchDetail = computed<Record<string, any> | null>(() => {
+  const raw = detail_data.value && detail_data.value.match_detail;
+  if (!raw || typeof raw !== 'string') return null;
+  try {
+    const obj = JSON.parse(raw);
+    return obj && obj.module ? obj : null;
+  } catch {
+    return null;
+  }
+});
+const matchEngineLabel = computed(() => {
+  const md = parsedMatchDetail.value;
+  if (!md) return '';
+  if (md.engine && md.fp) return `${md.engine} · ${md.fp}`;
+  return md.engine || md.fp || '';
+});
+const matchLocationLabel = computed(() => {
+  const md = parsedMatchDetail.value;
+  if (!md || !md.location) return '—';
+  const key = `page.visit_log.detail.match_detail.loc_${md.location}`;
+  const translated = t(key);
+  return translated === key ? md.location : translated;
+});
 // 各报文块的展开状态：>300 字符的块默认折叠，逐块展开
 const expandedMap = ref<Record<string, boolean>>({
   url: false,
@@ -1661,5 +1747,95 @@ function applySelRule() {
   margin-top: 4px;
   font-size: 12px;
   color: var(--td-text-color-placeholder);
+}
+
+/* ==================== P0/P1 检测归因摘要条 ==================== */
+.vd-match-bar {
+  margin-top: 12px;
+  padding: 10px 14px;
+  border-radius: 6px;
+  border: 1px solid var(--td-error-color-3, #ffd8d2);
+  background: var(--td-error-color-1, #fff0ed);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.vd-match-bar--ineligible {
+  border-color: var(--td-warning-color-3, #ffd9c2);
+  background: var(--td-warning-color-1, #fff1e9);
+}
+
+.vd-match-left {
+  flex: 1;
+  min-width: 280px;
+}
+
+.vd-match-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  flex-wrap: wrap;
+}
+
+.vd-match-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--td-text-color-primary);
+}
+
+.vd-match-kv {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  font-size: 12.5px;
+}
+
+.vd-match-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.vd-match-k {
+  color: var(--td-text-color-secondary);
+}
+
+.vd-match-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  padding: 1px 6px;
+  border-radius: 3px;
+  background: var(--td-bg-color-container);
+  border: 1px solid var(--td-component-stroke);
+  color: var(--td-text-color-primary);
+}
+
+.vd-match-sample {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  padding: 1px 6px;
+  border-radius: 3px;
+  background: var(--td-bg-color-container);
+  border: 1px solid var(--td-error-color-3, #ffd8d2);
+  color: var(--td-error-color);
+  word-break: break-all;
+}
+
+.vd-match-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.vd-match-hint {
+  font-size: 12px;
+  color: var(--td-text-color-secondary);
+  max-width: 280px;
+  text-align: right;
 }
 </style>

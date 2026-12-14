@@ -169,6 +169,7 @@ const CONFIG_EVENTS = [
   'config_diag_package',
   'config_security_report',
   'config_log_export',
+  'config_quick_allow_field',
   ...CONFIG_BACKUP_EVENTS,
   ...TUNNEL_EVENTS,
   ...STATIC_ROOT_EVENTS,
