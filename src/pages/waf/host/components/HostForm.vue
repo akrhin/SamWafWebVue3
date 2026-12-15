@@ -465,13 +465,50 @@
                 </t-tooltip>
               </template>
               <template #status="{ row }">
-                <t-radio-group :value="getDefenseValue(row)" style="white-space: nowrap; flex-wrap: nowrap" @change="(val: any) => setDefenseValue(row, val)">
+                <template v-if="row.src === 'special'">
+                  <t-popup placement="top" trigger="hover" :overlay-style="{ maxWidth: '380px' }">
+                    <div style="display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; cursor: pointer">
+                      <t-tag size="small" theme="danger" variant="light">拦截 {{ specialRuleSummary.block }}</t-tag>
+                      <t-tag size="small" theme="warning" variant="light">观察 {{ specialRuleSummary.observe }}</t-tag>
+                      <t-tag size="small" theme="default" variant="light">关闭 {{ specialRuleSummary.off }}</t-tag>
+                      <span style="font-size: 11px; color: var(--td-text-color-placeholder)">
+                        {{ specialRuleSummary.override > 0 ? '已覆写' + specialRuleSummary.override + '项' : '跟随全局' }}
+                      </span>
+                    </div>
+                    <template #content>
+                      <div style="font-size: 12px; line-height: 1.7; min-width: 280px">
+                        <div style="font-weight: 600; margin-bottom: 4px; display: flex; justify-content: space-between">
+                          <span>当前站点专项防护明细</span>
+                          <span style="font-weight: 400; color: #888">共 {{ specialRuleList.length }} 条</span>
+                        </div>
+                        <div style="max-height: 220px; overflow-y: auto; padding-right: 4px">
+                          <div v-for="sr in specialRulePreviewList" :key="sr.id" style="display: flex; justify-content: space-between; gap: 12px">
+                            <span>
+                              <code>{{ sr.id }}</code> {{ sr.short_name }}
+                              <span v-if="sr.site_action && sr.site_action !== 'inherit'" style="color: #0052d9; font-size: 11px">[覆写]</span>
+                            </span>
+                            <span :style="{ color: sr.effective_action === 'block' ? '#d54941' : sr.effective_action === 'observe' ? '#e37318' : '#888', fontWeight: 600, flexShrink: 0 }">
+                              {{ sr.effective_action === 'block' ? (sr.phase === 'response' ? '脱敏/拦截' : '拦截') : sr.effective_action === 'observe' ? '观察' : '关闭' }}
+                            </span>
+                          </div>
+                        </div>
+                        <div v-if="specialRuleList.length > 8" style="margin-top: 6px; padding-top: 4px; border-top: 1px solid #eee; color: #888; font-size: 11px">
+                          … 其余 {{ specialRuleList.length - 8 }} 条，点击右侧「规则管理」查看全部
+                        </div>
+                      </div>
+                    </template>
+                  </t-popup>
+                </template>
+                <t-radio-group v-else :value="getDefenseValue(row)" style="white-space: nowrap; flex-wrap: nowrap" @change="(val: any) => setDefenseValue(row, val)">
                   <t-radio value="0">{{ t('common.off') }}</t-radio>
                   <t-radio value="1">{{ t('common.on') }}</t-radio>
                 </t-radio-group>
               </template>
               <template #op="{ row }">
-                <t-link v-if="row.action && row.action.type === 'route'" theme="primary" size="small" @click="router.push(row.action.path)">
+                <t-link v-if="row.action && row.action.type === 'special_dialog'" theme="primary" size="small" @click="specialRuleDialogVisible = true">
+                  {{ row.action.text }} <setting-icon />
+                </t-link>
+                <t-link v-else-if="row.action && row.action.type === 'route'" theme="primary" size="small" @click="router.push(row.action.path)">
                   {{ row.action.text }} <jump-icon />
                 </t-link>
                 <t-link v-else-if="row.action && row.action.type === 'tab'" theme="primary" size="small" @click="activeTab = row.action.tab">
@@ -952,6 +989,24 @@
       @use-header="useProbeHeader"
     />
 
+    <!-- 内置专项防护弹窗（就地配置当前站点，无需跳转路由） -->
+    <t-dialog
+      v-model:visible="specialRuleDialogVisible"
+      :header="isEdit && formData.host ? '内置专项防护 — ' + formData.host + ':' + formData.port : '内置专项防护（全局默认策略）'"
+      width="1080px"
+      top="4vh"
+      :footer="false"
+      destroy-on-close
+    >
+      <special-rule-panel
+        v-if="specialRuleDialogVisible"
+        :prop-host-code="isEdit && formData.code ? formData.code : ''"
+        :locked-site="!!(isEdit && formData.code)"
+        :embed="true"
+        @saved="loadSpecialRuleSummary"
+      />
+    </t-dialog>
+
     <!-- 就地新建分组：省得先跳去列表页建好再回来 -->
     <t-dialog
       v-model:visible="groupQuickAddVisible"
@@ -1060,6 +1115,8 @@ import { get_detail_by_item_api, edit_system_config_by_item_api } from '@/apis/s
 import { wafCDNProviderInfoApi } from '@/apis/cdnip';
 import { addHostGroup } from '@/apis/hostgroup';
 import IpSourceProbeDialog from './IpSourceProbeDialog.vue';
+import { wafSpecialRuleListApi } from '@/apis/special_rule';
+import SpecialRulePanel from '@/pages/waf/special_rule/components/SpecialRulePanel.vue';
 
 const props = withDefaults(
   defineProps<{
@@ -1718,7 +1775,46 @@ const defenseRows = computed(() => [
   { key: 'csrf', src: 'csrf', label: t('page.host.tab_csrf'), tips: t('page.host.csrf.intro'), action: { type: 'tab', tab: 17 } },
   { key: 'tamper', src: 'tamper', label: t('page.host.tab_tamper'), tips: t('page.host.tamper.intro'), action: { type: 'tab', tab: 18 } },
   { key: 'upload', src: 'upload', label: t('page.host.tab_upload_security'), tips: t('page.host.upload_security.intro'), action: { type: 'tab', tab: 19 } },
+  { key: 'special_rules', src: 'special', label: '内置专项防护', tips: '覆盖 Fastjson、JNDI/Log4Shell、PHP 上传进度、IIS 路径归一化及响应报错泄露，支持全局默认与单站点三态覆写', action: { type: 'special_dialog', text: t('page.host.owasp_manage_link') } },
 ]);
+
+const specialRuleList = ref<any[]>([]);
+const specialRuleDialogVisible = ref(false);
+
+const specialRuleSummary = computed(() => {
+  let block = 0;
+  let observe = 0;
+  let off = 0;
+  let override = 0;
+  specialRuleList.value.forEach((r: any) => {
+    if (r.effective_action === 'block') block++;
+    else if (r.effective_action === 'observe') observe++;
+    else off++;
+    if (r.site_action && r.site_action !== 'inherit') override++;
+  });
+  return { block, observe, off, override };
+});
+
+const specialRulePreviewList = computed(() => {
+  const rank = (r: any) => {
+    const ov = r.site_action && r.site_action !== 'inherit' ? 0 : 10;
+    const act = r.effective_action === 'block' ? 1 : r.effective_action === 'observe' ? 2 : 3;
+    return ov + act;
+  };
+  return [...specialRuleList.value].sort((a, b) => rank(a) - rank(b)).slice(0, 8);
+});
+
+async function loadSpecialRuleSummary() {
+  try {
+    const hostCode = props.isEdit && formData.value && formData.value.code ? formData.value.code : '';
+    const res: any = await wafSpecialRuleListApi({ host_code: hostCode });
+    if (res && res.code === 0 && res.data && Array.isArray(res.data.rules)) {
+      specialRuleList.value = res.data.rules;
+    }
+  } catch {
+    // ignore
+  }
+}
 
 // 引擎自带防护表格：按 row.src 读开关值
 const getDefenseValue = (row: any) => {
@@ -2717,12 +2813,22 @@ watch(
     resetHealthTest();
     if (val) {
       getSslFolderList();
+      nextTick(() => loadSpecialRuleSummary());
       // 免密IP组同理：IP组页面新建的组，这里也要能看到；失败静默不影响其它配置
       wafIPGroupOptionsApi()
         .then((res: any) => {
           if (res.code === 0) ipGroupOptions.value = res.data ?? [];
         })
         .catch(() => {});
+    }
+  },
+);
+
+watch(
+  () => formData.value?.code,
+  () => {
+    if (props.dialogVisible) {
+      loadSpecialRuleSummary();
     }
   },
 );

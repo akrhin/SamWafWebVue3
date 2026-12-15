@@ -47,6 +47,12 @@ const wafRoutes: RouteRecordRaw[] = [
         meta: { title: 'menu.host.host_protect_rule_edit', hidden: true },
       },
       {
+        path: 'wafspecialrule',
+        name: 'WafSpecialRule',
+        component: () => import('@/pages/waf/special_rule/index.vue'),
+        meta: { title: 'menu.host.special_rule' },
+      },
+      {
         path: 'wafipwhitelist',
         name: 'WafIpWhiteList',
         component: () => import('@/pages/waf/ipallow/index.vue'),
