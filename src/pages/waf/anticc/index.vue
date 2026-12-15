@@ -52,6 +52,7 @@
         hover
         :loading="dataLoading"
         :pagination="pagination"
+        :disable-data-page="true"
         @page-change="rehandlePageChange"
       >
         <template #priority="{ row }">
@@ -821,7 +822,7 @@ function onGroupChange() {
   onSearch();
 }
 function rehandlePageChange(pageInfo: PageInfo) {
-  pagination.current = pageInfo.current;
+  pagination.current = pagination.pageSize !== pageInfo.pageSize ? 1 : pageInfo.current;
   pagination.pageSize = pageInfo.pageSize;
   loadList();
 }
