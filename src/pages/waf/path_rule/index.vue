@@ -421,6 +421,8 @@ const schemeOptions = computed(() => [
   { label: t('page.path_rule.scheme_auto'), value: 'auto' },
   { label: 'HTTP', value: 'http' },
   { label: 'HTTPS', value: 'https' },
+  { label: t('page.path_rule.scheme_grpc'), value: 'grpc' },
+  { label: t('page.path_rule.scheme_grpcs'), value: 'grpcs' },
 ]);
 
 // 实时预览：根据表单拼出「客户端请求」与「实际转发到」两行示例，纯前端展示转发效果
@@ -432,6 +434,8 @@ function buildPreview(form: Record<string, any>) {
   let schemeText: string;
   if (form.remote_scheme === 'http') schemeText = 'http';
   else if (form.remote_scheme === 'https') schemeText = 'https';
+  else if (form.remote_scheme === 'grpc') schemeText = 'grpc(h2c)';
+  else if (form.remote_scheme === 'grpcs') schemeText = 'grpcs(tls-h2)';
   else schemeText = t('page.path_rule.preview_follow_client');
   let backendPath = sampleUrl;
   if (String(form.strip_prefix) === '1' && sampleUrl.startsWith(p)) {

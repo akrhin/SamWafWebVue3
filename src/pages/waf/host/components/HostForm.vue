@@ -255,6 +255,49 @@
                   <t-radio value="1">{{ t('page.host.disable_http2.disable') }}</t-radio>
                 </t-radio-group>
               </t-form-item>
+              <t-form-item name="enable_grpc" :label-width="baseLabelWidth">
+                <template #label>
+                  <span>{{ t('page.host.grpc.label') }}</span>
+                  <t-tooltip :content="t('page.host.grpc.tips')" placement="top" :overlay-style="{ width: '380px' }" :delay="200" show-arrow>
+                    <help-circle-icon class="host-form-ip-mode-help-icon" />
+                  </t-tooltip>
+                </template>
+                <div style="width: 100%">
+                  <t-radio-group v-model="transportConfigData.enable_grpc">
+                    <t-radio value="0">{{ t('page.host.grpc.disable') }}</t-radio>
+                    <t-radio value="1">{{ t('page.host.grpc.enable') }}</t-radio>
+                  </t-radio-group>
+                  <t-alert
+                    v-if="transportConfigData.enable_grpc === '1' && formData.ssl == '1' && formData.disable_http2 == '1'"
+                    theme="error"
+                    style="margin-top: 8px"
+                  >
+                    <template #message>
+                      <span>{{ t('page.host.grpc.conflict_http2') }}</span>
+                      <t-link theme="primary" size="small" style="margin-left: 8px" @click="formData.disable_http2 = '0'">
+                        {{ t('page.host.grpc.fix_enable_http2') }}
+                      </t-link>
+                    </template>
+                  </t-alert>
+                  <t-alert
+                    v-if="transportConfigData.enable_grpc === '1' && formData.ssl != '1'"
+                    theme="warning"
+                    :message="t('page.host.grpc.warn_no_ssl')"
+                    style="margin-top: 8px"
+                  />
+                  <div v-if="transportConfigData.enable_grpc === '1'" style="margin-top: 8px">
+                    <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px">
+                      <span style="font-size: 13px; color: var(--td-text-color-secondary)">{{ t('page.host.grpc.backend_mode_label') }}</span>
+                      <t-select v-model="transportConfigData.grpc_backend_mode" :style="{ width: '280px' }">
+                        <t-option value="auto" :label="t('page.host.grpc.backend_mode_auto')" />
+                        <t-option value="h2c" :label="t('page.host.grpc.backend_mode_h2c')" />
+                        <t-option value="tls_h2" :label="t('page.host.grpc.backend_mode_tls_h2')" />
+                      </t-select>
+                    </div>
+                    <t-alert theme="info" :message="t('page.host.grpc.waf_scope_notice')" />
+                  </div>
+                </div>
+              </t-form-item>
               <t-form-item
                 v-if="formData.ssl == '1' && (isEdit || formData.ssl_config_mode === 'existing')"
                 name="certfile"
@@ -1535,6 +1578,8 @@ function onTransportConfigUpdate(val: Record<string, any>) {
     ...val,
     sni_mode: transportConfigData.value.sni_mode || INITIAL_TRANSPORT.sni_mode,
     sni_host: transportConfigData.value.sni_host || '',
+    enable_grpc: transportConfigData.value.enable_grpc ?? INITIAL_TRANSPORT.enable_grpc,
+    grpc_backend_mode: transportConfigData.value.grpc_backend_mode || INITIAL_TRANSPORT.grpc_backend_mode,
   };
 }
 
@@ -2078,6 +2123,8 @@ watch(
         tc.expect_continue_timeout = getOrDefault(tc, 'expect_continue_timeout', INITIAL_TRANSPORT.expect_continue_timeout);
         tc.sni_mode = tc.sni_mode || INITIAL_TRANSPORT.sni_mode;
         tc.sni_host = tc.sni_host || INITIAL_TRANSPORT.sni_host;
+        tc.enable_grpc = String(tc.enable_grpc !== undefined && tc.enable_grpc !== null ? tc.enable_grpc : INITIAL_TRANSPORT.enable_grpc);
+        tc.grpc_backend_mode = tc.grpc_backend_mode || INITIAL_TRANSPORT.grpc_backend_mode;
         transportConfigData.value = tc;
       } catch (e) {
         console.error('解析transport_json失败', e);
@@ -2767,6 +2814,12 @@ const onSubmit: FormProps['onSubmit'] = ({ validateResult, firstError }) => {
       MessagePlugin.warning(t('page.host.upstream_sni.err_custom_invalid'));
       return;
     }
+    const enableGrpc = parseInt(transportConfigData.value.enable_grpc || INITIAL_TRANSPORT.enable_grpc) === 1 ? 1 : 0;
+    const grpcBackendMode = String(transportConfigData.value.grpc_backend_mode || INITIAL_TRANSPORT.grpc_backend_mode).trim().toLowerCase();
+    if (enableGrpc === 1 && postdata.ssl == 1 && postdata.disable_http2 == 1) {
+      MessagePlugin.warning(t('page.host.grpc.conflict_http2'));
+      return;
+    }
     postdata.transport_json = JSON.stringify({
       max_idle_conns: parseInt(transportConfigData.value.max_idle_conns || INITIAL_TRANSPORT.max_idle_conns),
       max_idle_conns_per_host: parseInt(transportConfigData.value.max_idle_conns_per_host || INITIAL_TRANSPORT.max_idle_conns_per_host),
@@ -2776,6 +2829,8 @@ const onSubmit: FormProps['onSubmit'] = ({ validateResult, firstError }) => {
       max_conns_per_host: parseInt(transportConfigData.value.max_conns_per_host || INITIAL_TRANSPORT.max_conns_per_host),
       sni_mode: sniMode,
       sni_host: sniMode === 'custom' ? sniHost : '',
+      enable_grpc: enableGrpc,
+      grpc_backend_mode: enableGrpc === 1 ? grpcBackendMode : '',
     });
 
     // 自定义头信息配置
