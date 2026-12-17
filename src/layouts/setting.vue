@@ -1,7 +1,7 @@
 <template>
   <t-drawer
     v-model:visible="showSettingPanel"
-    size="408px"
+    size="min(408px, 100vw)"
     :footer="false"
     :header="t('page.right_setting.page_setting')"
     :close-btn="true"
@@ -154,6 +154,8 @@ function handleClearSettings() {
   height: auto;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .setting-drawer-container .setting-layout-drawer {

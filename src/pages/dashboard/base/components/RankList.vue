@@ -114,7 +114,7 @@ const rankColumns = computed<TableProps['columns']>(() => [
   { align: 'left', colKey: 'iptags', title: t('dashboard.ip_rank.tag'), minWidth: 200 },
   { align: 'center', colKey: 'ip_belong', width: 100, title: t('dashboard.ip_rank.ip_belong') },
   { align: 'center', colKey: 'count', title: t('dashboard.ip_rank.counter'), width: 100 },
-  { align: 'center', colKey: 'operation', title: '操作', width: 60 },
+  { align: 'center', colKey: 'operation', title: t('common.op'), width: 60 },
 ]);
 
 const loading = ref(false);
@@ -272,5 +272,37 @@ function handleIpClick(ip: string) {
   background: linear-gradient(135deg, #e9a16b, #c67a3f);
   color: #fff;
   box-shadow: 0 2px 6px -2px rgba(198, 122, 63, 0.5);
+}
+
+@media (max-width: 1023px) {
+  .dashboard-rank-card :deep(.t-card__header) {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding: 12px;
+  }
+
+  .dashboard-rank-card :deep(.t-card__header-wrapper) {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .dashboard-rank-card :deep(.t-card__title) {
+    white-space: normal;
+    line-height: 1.3;
+  }
+
+  .dashboard-rank-card :deep(.t-card__body) {
+    padding: 12px;
+  }
+
+  .dashboard-rank-card :deep(.t-table__content) {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .dashboard-rank-card :deep(.t-table__content table) {
+    min-width: 620px;
+  }
 }
 </style>

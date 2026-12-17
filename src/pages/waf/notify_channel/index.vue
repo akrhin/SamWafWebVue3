@@ -128,12 +128,12 @@
           </t-form-item>
           <t-alert v-if="formData.type === 'wechatwork'" theme="info" style="margin-top: 12px">
             <div style="line-height: 1.8">
-              <div style="font-weight: bold; margin-bottom: 8px">📝 如何获取企业微信机器人Webhook：</div>
+              <div style="font-weight: bold; margin-bottom: 8px">{{ t('page.notify_channel.help_wechatwork_title') }}</div>
               <div style="font-size: 12px; color: #666">
-                <div>1. 在企业微信群聊中，点击右上角「···」→「添加群机器人」</div>
-                <div>2. 选择「新创建一个机器人」，设置机器人名称和头像</div>
-                <div>3. 复制生成的Webhook地址到上方输入框</div>
-                <div style="margin-top: 8px; color: #e37318">💡 提示：企业微信机器人无需配置密钥</div>
+                <div>{{ t('page.notify_channel.help_wechatwork_step1') }}</div>
+                <div>{{ t('page.notify_channel.help_wechatwork_step2') }}</div>
+                <div>{{ t('page.notify_channel.help_wechatwork_step3') }}</div>
+                <div style="margin-top: 8px; color: #e37318">{{ t('page.notify_channel.help_wechatwork_tip') }}</div>
               </div>
             </div>
           </t-alert>
@@ -153,15 +153,15 @@
 
           <t-alert theme="warning" style="margin-top: 12px">
             <div style="line-height: 1.8">
-              <div style="font-weight: bold; margin-bottom: 8px">📝 如何获取SendKey：</div>
+              <div style="font-weight: bold; margin-bottom: 8px">{{ t('page.notify_channel.help_serverchan_title') }}</div>
               <div style="font-size: 12px; color: #666">
                 <div>
-                  1. 访问
-                  <a href="https://sct.ftqq.com/" target="_blank" rel="noopener noreferrer" style="color: #0052d9">Server酱官网</a> 并使用微信扫码登录
+                  {{ t('page.notify_channel.help_serverchan_step1_before') }}
+                  <a href="https://sct.ftqq.com/" target="_blank" rel="noopener noreferrer" style="color: #0052d9">{{ t('page.notify_channel.help_serverchan_step1_link') }}</a>{{ t('page.notify_channel.help_serverchan_step1_after') }}
                 </div>
-                <div>2. 在控制台页面复制您的SendKey</div>
-                <div>3. 在"消息通道"页面配置接收通知的平台（微信、企业微信、钉钉等）</div>
-                <div style="margin-top: 8px; color: #e37318">💡 提示：支持标准格式(SCT开头)和sctp私有部署格式</div>
+                <div>{{ t('page.notify_channel.help_serverchan_step2') }}</div>
+                <div>{{ t('page.notify_channel.help_serverchan_step3') }}</div>
+                <div style="margin-top: 8px; color: #e37318">{{ t('page.notify_channel.help_serverchan_tip') }}</div>
               </div>
             </div>
           </t-alert>
@@ -230,7 +230,7 @@
               :placeholder="t('page.notify_channel.email_to_placeholder')"
             ></t-input>
             <div style="font-size: 12px; color: #666; margin-top: 4px">
-              💡 <b>默认收件人</b>，订阅时可针对消息类型单独配置，未配置则使用此默认值
+              💡 <b>{{ t('page.notify_channel.email_to_default_label') }}</b>{{ t('page.notify_channel.email_to_default_suffix') }}
             </div>
           </t-form-item>
           <t-form-item :label="t('page.notify_channel.email_ssl_mode')" name="email_ssl_mode">
@@ -315,12 +315,12 @@
           </t-form-item>
           <t-alert v-if="formEditData.type === 'wechatwork'" theme="info" style="margin-top: 12px">
             <div style="line-height: 1.8">
-              <div style="font-weight: bold; margin-bottom: 8px">📝 如何获取企业微信机器人Webhook：</div>
+              <div style="font-weight: bold; margin-bottom: 8px">{{ t('page.notify_channel.help_wechatwork_title') }}</div>
               <div style="font-size: 12px; color: #666">
-                <div>1. 在企业微信群聊中，点击右上角「···」→「添加群机器人」</div>
-                <div>2. 选择「新创建一个机器人」，设置机器人名称和头像</div>
-                <div>3. 复制生成的Webhook地址到上方输入框</div>
-                <div style="margin-top: 8px; color: #e37318">💡 提示：企业微信机器人无需配置密钥</div>
+                <div>{{ t('page.notify_channel.help_wechatwork_step1') }}</div>
+                <div>{{ t('page.notify_channel.help_wechatwork_step2') }}</div>
+                <div>{{ t('page.notify_channel.help_wechatwork_step3') }}</div>
+                <div style="margin-top: 8px; color: #e37318">{{ t('page.notify_channel.help_wechatwork_tip') }}</div>
               </div>
             </div>
           </t-alert>
@@ -349,15 +349,15 @@
 
           <t-alert theme="warning" style="margin-top: 12px">
             <div style="line-height: 1.8">
-              <div style="font-weight: bold; margin-bottom: 8px">📝 如何获取SendKey：</div>
+              <div style="font-weight: bold; margin-bottom: 8px">{{ t('page.notify_channel.help_serverchan_title') }}</div>
               <div style="font-size: 12px; color: #666">
                 <div>
-                  1. 访问
-                  <a href="https://sct.ftqq.com/" target="_blank" rel="noopener noreferrer" style="color: #0052d9">Server酱官网</a> 并使用微信扫码登录
+                  {{ t('page.notify_channel.help_serverchan_step1_before') }}
+                  <a href="https://sct.ftqq.com/" target="_blank" rel="noopener noreferrer" style="color: #0052d9">{{ t('page.notify_channel.help_serverchan_step1_link') }}</a>{{ t('page.notify_channel.help_serverchan_step1_after') }}
                 </div>
-                <div>2. 在控制台页面复制您的SendKey</div>
-                <div>3. 在"消息通道"页面配置接收通知的平台（微信、企业微信、钉钉等）</div>
-                <div style="margin-top: 8px; color: #e37318">💡 提示：支持标准格式(SCT开头)和sctp私有部署格式</div>
+                <div>{{ t('page.notify_channel.help_serverchan_step2') }}</div>
+                <div>{{ t('page.notify_channel.help_serverchan_step3') }}</div>
+                <div style="margin-top: 8px; color: #e37318">{{ t('page.notify_channel.help_serverchan_tip') }}</div>
               </div>
             </div>
           </t-alert>
@@ -395,7 +395,7 @@
           <t-form-item :label="t('page.notify_channel.email_to')" name="email_to">
             <t-input v-model="formEditData.email_to" :style="{ width: '480px' }"></t-input>
             <div style="font-size: 12px; color: #666; margin-top: 4px">
-              💡 <b>默认收件人</b>，订阅时可针对消息类型单独配置，未配置则使用此默认值
+              💡 <b>{{ t('page.notify_channel.email_to_default_label') }}</b>{{ t('page.notify_channel.email_to_default_suffix') }}
             </div>
           </t-form-item>
           <t-form-item :label="t('page.notify_channel.email_ssl_mode')" name="email_ssl_mode">
@@ -478,6 +478,7 @@ function goToSubscription() {
 const EmailConfigReference = defineComponent({
   name: 'EmailConfigReference',
   setup() {
+    const { t } = useI18n();
     const box = (title: string, lines: string[]) =>
       h('div', { style: 'padding: 10px; background: #f5f5f5; border-radius: 4px;' }, [
         h('div', { style: 'color: #1976d2; font-weight: bold; margin-bottom: 4px;' }, title),
@@ -490,31 +491,31 @@ const EmailConfigReference = defineComponent({
     return () =>
       h('div', { style: 'line-height: 1.8;' }, [
         h('div', { style: 'display: grid; grid-template-columns: 1fr 1fr; gap: 12px;' }, [
-          box('⭐ QQ邮箱 (推荐)', ['SMTP: <code>smtp.qq.com</code>', '端口: <code>465</code> | 加密: <strong>SSL/TLS</strong>', '密码: 授权码']),
-          box('163邮箱', ['SMTP: <code>smtp.163.com</code>', '端口: <code>465</code> | 加密: <strong>SSL/TLS</strong>', '密码: 授权码']),
-          box('126邮箱', ['SMTP: <code>smtp.126.com</code>', '端口: <code>465</code> | 加密: <strong>SSL/TLS</strong>', '密码: 授权码']),
-          box('⭐ Gmail', ['SMTP: <code>smtp.gmail.com</code>', '端口: <code>587</code> | 加密: <strong>STARTTLS</strong>', '密码: 应用专用密码']),
-          box('Outlook/Hotmail', ['SMTP: <code>smtp.office365.com</code>', '端口: <code>587</code> | 加密: <strong>STARTTLS</strong>']),
-          box('阿里云邮箱', ['SMTP: <code>smtp.aliyun.com</code>', '端口: <code>465</code> | 加密: <strong>SSL/TLS</strong>']),
+          box(t('page.notify_channel.email_ref_title_qq'), ['SMTP: <code>smtp.qq.com</code>', t('page.notify_channel.email_ref_port_ssl', { port: 465 }), t('page.notify_channel.email_ref_password_authcode')]),
+          box(t('page.notify_channel.email_ref_title_163'), ['SMTP: <code>smtp.163.com</code>', t('page.notify_channel.email_ref_port_ssl', { port: 465 }), t('page.notify_channel.email_ref_password_authcode')]),
+          box(t('page.notify_channel.email_ref_title_126'), ['SMTP: <code>smtp.126.com</code>', t('page.notify_channel.email_ref_port_ssl', { port: 465 }), t('page.notify_channel.email_ref_password_authcode')]),
+          box('⭐ Gmail', ['SMTP: <code>smtp.gmail.com</code>', t('page.notify_channel.email_ref_port_starttls', { port: 587 }), t('page.notify_channel.email_ref_password_app_password')]),
+          box('Outlook/Hotmail', ['SMTP: <code>smtp.office365.com</code>', t('page.notify_channel.email_ref_port_starttls', { port: 587 })]),
+          box(t('page.notify_channel.email_ref_title_aliyun'), ['SMTP: <code>smtp.aliyun.com</code>', t('page.notify_channel.email_ref_port_ssl', { port: 465 })]),
         ]),
         h(
           'div',
           { style: 'margin-top: 16px; padding: 10px; background: #fff3e0; border-left: 3px solid #ff9800; border-radius: 4px;' },
           [
-            h('div', { style: 'color: #e65100; font-weight: bold; margin-bottom: 8px;' }, '⚠️ 重要提示：'),
+            h('div', { style: 'color: #e65100; font-weight: bold; margin-bottom: 8px;' }, t('page.notify_channel.email_ref_important_title')),
             h('div', { style: 'color: #666; font-size: 12px; line-height: 1.8;' }, [
               h('div', {
-                innerHTML: '• 大多数邮箱需要先开启SMTP服务并生成<strong style="color: #d32f2f;">授权码</strong>（不是登录密码）',
+                innerHTML: t('page.notify_channel.email_ref_tip_smtp_auth'),
               }),
               h('div', {
-                innerHTML: '• <strong>QQ/163邮箱</strong>：网页版邮箱 → 设置 → 账户 → POP3/SMTP/IMAP → 开启服务 → 生成授权码',
+                innerHTML: t('page.notify_channel.email_ref_tip_qq_163'),
               }),
               h('div', {
-                innerHTML: '• <strong>Gmail</strong>：Google账户 → 安全性 → 两步验证（必须开启）→ 应用专用密码',
+                innerHTML: t('page.notify_channel.email_ref_tip_gmail'),
               }),
               h('div', {
                 style: 'margin-top: 6px; color: #2196f3;',
-                innerHTML: '💡 推荐配置：<strong>端口465+SSL/TLS</strong> 或 <strong>端口587+STARTTLS</strong>',
+                innerHTML: t('page.notify_channel.email_ref_recommended_config'),
               }),
             ]),
           ],

@@ -502,7 +502,7 @@ const sslHttpCheckDialogVisible = ref(false);
 const sslHttpCheckFormData = ref<Record<string, any>>({
   item: 'sslhttp_check',
   value: '1',
-  remarks: '证书文件验证：本地挑战文件始终优先；本项仅控制本地无挑战文件且后端返回非404/301/302时是否写告警',
+  remarks: t('page.sslorder.cert_file_verify_remarks'),
 });
 const sslHttpCheckRules: FormProps['rules'] = {
   item: [{ required: true, message: t('page.systemconfig.label_configuration_item'), type: 'error' }],
@@ -812,7 +812,7 @@ function handleSslHttpCheck() {
         sslHttpCheckFormData.value = {
           item: 'sslhttp_check',
           value: '1',
-          remarks: '证书文件验证：本地挑战文件始终优先；本项仅控制本地无挑战文件且后端返回非404/301/302时是否写告警',
+          remarks: t('page.sslorder.cert_file_verify_remarks'),
         };
       }
       sslHttpCheckDialogVisible.value = true;

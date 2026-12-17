@@ -201,10 +201,17 @@ function handleJumpOnlineUrl() {
 
 .login-container {
   width: 400px;
+  max-width: calc(100vw - 32px);
   padding: 40px 32px;
   border-radius: var(--td-radius-large);
   background: var(--td-bg-color-container);
   box-shadow: var(--td-shadow-1);
+}
+
+@media (max-width: 480px) {
+  .login-container {
+    padding: 32px 20px;
+  }
 }
 
 .login-title {
@@ -220,6 +227,7 @@ function handleJumpOnlineUrl() {
   left: 0;
   right: 0;
   bottom: 24px;
+  padding: 0 16px;
   text-align: center;
   color: var(--td-text-color-placeholder);
   font-size: 12px;

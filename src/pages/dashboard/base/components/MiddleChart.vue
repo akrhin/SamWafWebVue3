@@ -18,7 +18,7 @@
             <chart-line-icon class="chart-empty__icon" />
             <span>{{ t('dashboard.empty_data') }}</span>
           </div>
-          <div id="monitorContainer" ref="monitorContainer" :style="{ width: '100%', height: `${resizeTime * 326}px` }"></div>
+          <div id="monitorContainer" ref="monitorContainer" :style="{ width: '100%', height: `${Math.max(resizeTime * 326, 230)}px` }"></div>
         </div>
       </t-card>
     </t-col>
@@ -32,7 +32,7 @@
           <div
             id="countContainer"
             ref="countContainer"
-            :style="{ width: `${resizeTime * 326}px`, height: `${resizeTime * 300}px`, margin: '0 auto' }"
+            :style="{ width: '100%', maxWidth: `${Math.max(resizeTime * 326, 240)}px`, height: `${Math.max(resizeTime * 300, 230)}px`, margin: '0 auto' }"
           ></div>
         </div>
       </t-card>
@@ -205,5 +205,26 @@ function renderCharts() {
 .chart-empty__icon {
   font-size: 28px;
   opacity: 0.6;
+}
+
+@media (max-width: 1023px) {
+  .dashboard-chart-card :deep(.t-card__header) {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .dashboard-chart-card :deep(.t-card__header-wrapper) {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .dashboard-chart-card :deep(.t-card__actions) {
+    width: 100%;
+  }
+
+  .dashboard-chart-title-container,
+  .card-date-picker-container {
+    width: 100%;
+  }
 }
 </style>

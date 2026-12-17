@@ -58,7 +58,7 @@
 
     <!-- 语言切换 -->
     <t-dropdown :options="langOptions" trigger="click" @click="onLangChange">
-      <t-button shape="square" variant="text" aria-label="language">
+      <t-button shape="square" variant="text" :aria-label="t('common.language')">
         <translate-icon />
       </t-button>
     </t-dropdown>
@@ -137,11 +137,11 @@ docker compose up -d</pre
     <update-progress ref="updateProgressRef" @retry="handleDoUpdate" @open-rollback="openRollbackDialog" />
 
     <!-- 版本回退对话框 -->
-    <t-dialog v-model:visible="rollbackVisible" width="680px" header="版本回退" :confirm-btn="null" :cancel-btn="null">
+    <t-dialog v-model:visible="rollbackVisible" width="680px" :header="t('topNav.rollback.title')" :confirm-btn="null" :cancel-btn="null">
       <t-alert theme="warning" style="margin-bottom: 16px">
-        <template #message>回退后服务将自动重启，请确认操作</template>
+        <template #message>{{ t('topNav.rollback.warning') }}</template>
       </t-alert>
-      <div v-if="rollbackLoading" style="text-align: center; padding: 24px; color: #646a73">加载中...</div>
+      <div v-if="rollbackLoading" style="text-align: center; padding: 24px; color: #646a73">{{ t('topNav.rollback.loading') }}</div>
       <t-table
         v-else
         :data="rollbackList"
@@ -153,16 +153,16 @@ docker compose up -d</pre
         @select-change="onRollbackSelect"
       >
         <template #backup_time="{ row }">
-          <span>{{ new Date(row.backup_time).toLocaleString('zh-CN') }}</span>
+          <span>{{ new Date(row.backup_time).toLocaleString(dateLocale) }}</span>
         </template>
         <template #file_size="{ row }">
           <span>{{ (row.file_size / 1024 / 1024).toFixed(2) }} MB</span>
         </template>
       </t-table>
       <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px">
-        <t-button theme="default" @click="rollbackVisible = false">取消</t-button>
+        <t-button theme="default" @click="rollbackVisible = false">{{ t('topNav.rollback.cancel') }}</t-button>
         <t-button theme="danger" :disabled="!rollbackSelected || isRollbackLoading" :loading="isRollbackLoading" @click="handleConfirmRollback">
-          确认回退到 {{ rollbackSelected ? rollbackSelected.version : '' }}
+          {{ t('topNav.rollback.confirm_target', { version: rollbackSelected ? rollbackSelected.version : '' }) }}
         </t-button>
       </div>
     </t-dialog>
@@ -238,10 +238,10 @@ const isResetloading = ref(false);
 
 const rollbackColumns = computed<TableProps['columns']>(() => [
   { colKey: 'row-select', type: 'single', width: 48 },
-  { colKey: 'version', title: '版本', width: 120 },
-  { colKey: 'backup_time', title: '备份时间', width: 180 },
-  { colKey: 'file_size', title: '大小', width: 90 },
-  { colKey: 'file_name', title: '文件名' },
+  { colKey: 'version', title: t('topNav.rollback.col_version'), width: 120 },
+  { colKey: 'backup_time', title: t('topNav.rollback.col_backup_time'), width: 180 },
+  { colKey: 'file_size', title: t('topNav.rollback.col_file_size'), width: 90 },
+  { colKey: 'file_name', title: t('topNav.rollback.col_file_name') },
 ]);
 
 const langOptions: DropdownProps['options'] = [
@@ -253,7 +253,7 @@ const langOptions: DropdownProps['options'] = [
 const userOptions = computed<DropdownProps['options']>(() => [
   { content: t('topNav.dropdown_change_password'), value: 'changepwd' },
   { content: t('topNav.dropdown_update'), value: 'update' },
-  { content: '版本回退', value: 'rollback' },
+  { content: t('topNav.rollback.title'), value: 'rollback' },
   { content: t('topNav.dropdown_reboot_waf'), value: 'reboot', disabled: isResetloading.value },
   { content: t('topNav.dropdown_logout'), value: 'logout' },
 ]);
@@ -264,6 +264,7 @@ const showChangePwd = ref(false);
 const updateProgressRef = ref<InstanceType<typeof UpdateProgress> | null>(null);
 
 const currentLang = computed(() => String(locale.value || localStorage.getItem('lang') || 'zh_CN'));
+const dateLocale = computed(() => (currentLang.value.startsWith('ru') ? 'ru-RU' : currentLang.value.startsWith('en') ? 'en-US' : 'zh-CN'));
 const compiledMarkdown = computed(() => renderReleaseNotesHtml(updateDesc.value, currentLang.value));
 const updateDocUrl = computed(() => getUpdateDocUrl(currentLang.value));
 
@@ -362,7 +363,7 @@ function checkVersion(method: 'auto' | 'manual') {
     })
     .catch(() => {
       if (method === 'manual') {
-        MessagePlugin.warning('检测版本异常，请检测网络');
+        MessagePlugin.warning(t('topNav.rollback.check_network'));
       }
     });
 }
@@ -429,11 +430,11 @@ function openRollbackDialog() {
       if (res.code === 0) {
         rollbackList.value = res.data || [];
       } else {
-        MessagePlugin.warning(res.msg || '获取备份列表失败');
+        MessagePlugin.warning(res.msg || t('topNav.rollback.list_failed'));
       }
     })
     .catch(() => {
-      MessagePlugin.warning('获取备份列表失败');
+      MessagePlugin.warning(t('topNav.rollback.list_failed'));
     })
     .finally(() => {
       rollbackLoading.value = false;
@@ -448,25 +449,25 @@ function handleConfirmRollback() {
   if (!rollbackSelected.value) return;
   const target = rollbackSelected.value;
   const dia = DialogPlugin.confirm({
-    header: '确认回退版本',
-    body: `确定将程序回退到版本 ${target.version}？\n回退后服务将自动重启，请耐心等待。`,
-    confirmBtn: { theme: 'danger', content: '确认回退' },
+    header: t('topNav.rollback.confirm_title'),
+    body: t('topNav.rollback.confirm_body', { version: target.version }),
+    confirmBtn: { theme: 'danger', content: t('topNav.rollback.confirm_ok') },
     onConfirm: () => {
       isRollbackLoading.value = true;
       DoRollbackApi({ version: target.version })
         .then((res) => {
           if (res.code === 0) {
             dia.destroy();
-            MessagePlugin.success(res.msg || '已发起回退，等待重启通知');
+            MessagePlugin.success(res.msg || t('topNav.rollback.started'));
             rollbackVisible.value = false;
           } else {
             dia.hide();
-            MessagePlugin.warning(res.msg || '回退失败');
+            MessagePlugin.warning(res.msg || t('topNav.rollback.failed'));
           }
         })
         .catch(() => {
           dia.hide();
-          MessagePlugin.warning('回退请求失败');
+          MessagePlugin.warning(t('topNav.rollback.request_failed'));
         })
         .finally(() => {
           isRollbackLoading.value = false;
@@ -482,6 +483,7 @@ function handleConfirmRollback() {
   display: flex;
   align-items: center;
   gap: 4px;
+  min-width: 0;
   height: 100%;
   padding: 0 16px;
 }
@@ -553,5 +555,25 @@ function handleConfirmRollback() {
   height: auto;
   border-radius: 8px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+/* 窄屏：收紧间距，角标收进按钮范围，避免顶栏控件互相挤压/溢出 */
+@media (max-width: 480px) {
+  .layout-header {
+    gap: 2px;
+    padding: 0 8px;
+  }
+
+  .header-user-btn {
+    margin-left: 0;
+    padding: 0 8px;
+  }
+
+  .version-badge {
+    top: -4px;
+    right: -4px;
+    font-size: 9px;
+    padding: 0 3px;
+  }
 }
 </style>

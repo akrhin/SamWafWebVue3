@@ -13,40 +13,40 @@
         <div style="display: flex; align-items: center">
           <chevron-down-icon v-if="logConfigVisible" style="margin-right: 8px" />
           <chevron-right-icon v-else style="margin-right: 8px" />
-          <span style="font-weight: 500; font-size: 14px">日志配置</span>
+          <span style="font-weight: 500; font-size: 14px">{{ t('page.attack_log_config.title') }}</span>
         </div>
-        <t-button theme="primary" size="small" :loading="logConfigSaving" @click.stop="saveLogConfig"> 保存配置 </t-button>
+        <t-button theme="primary" size="small" :loading="logConfigSaving" @click.stop="saveLogConfig"> {{ t('page.attack_log_config.save') }} </t-button>
       </div>
 
       <div v-show="logConfigVisible" style="margin-top: 16px">
-        <t-form :data="logConfig" :label-width="200" layout="inline">
+        <t-form class="log-config-form" :data="logConfig" :label-width="200" layout="inline">
           <t-row :gutter="16">
             <t-col :span="6">
-              <t-form-item label="是否记录响应报文" name="record_resp">
+              <t-form-item :label="t('page.attack_log_config.record_resp')" name="record_resp">
                 <t-select v-model="logConfig.record_resp" style="width: 100%">
-                  <t-option value="1" label="是" />
-                  <t-option value="0" label="否" />
+                  <t-option value="1" :label="t('page.attack_log_config.yes')" />
+                  <t-option value="0" :label="t('page.attack_log_config.no')" />
                 </t-select>
               </t-form-item>
             </t-col>
             <t-col :span="6">
-              <t-form-item label="记录原始请求BODY报文" name="record_all_src_byte_info">
+              <t-form-item :label="t('page.attack_log_config.record_src_body')" name="record_all_src_byte_info">
                 <t-select v-model="logConfig.record_all_src_byte_info" style="width: 100%">
-                  <t-option value="1" label="启动" />
-                  <t-option value="0" label="关闭" />
+                  <t-option value="1" :label="t('page.attack_log_config.start')" />
+                  <t-option value="0" :label="t('page.attack_log_config.stop')" />
                 </t-select>
               </t-form-item>
             </t-col>
             <t-col :span="6">
-              <t-form-item label="日志记录类型" name="record_log_type">
+              <t-form-item :label="t('page.attack_log_config.log_type')" name="record_log_type">
                 <t-select v-model="logConfig.record_log_type" style="width: 100%">
-                  <t-option value="all" label="全部" />
-                  <t-option value="abnormal" label="非正常" />
+                  <t-option value="all" :label="t('page.attack_log_config.all')" />
+                  <t-option value="abnormal" :label="t('page.attack_log_config.abnormal')" />
                 </t-select>
               </t-form-item>
             </t-col>
             <t-col :span="6">
-              <t-form-item label="记录请求最大报文(字节)" name="record_max_req_body_length">
+              <t-form-item :label="t('page.attack_log_config.max_req_body')" name="record_max_req_body_length">
                 <t-input-number v-model="logConfig.record_max_req_body_length" style="width: 100%" :min="0" />
               </t-form-item>
             </t-col>
@@ -54,22 +54,22 @@
 
           <t-row :gutter="16">
             <t-col :span="6">
-              <t-form-item label="记录响应最大报文(字节)" name="record_max_res_body_length">
+              <t-form-item :label="t('page.attack_log_config.max_res_body')" name="record_max_res_body_length">
                 <t-input-number v-model="logConfig.record_max_res_body_length" style="width: 100%" :min="0" />
               </t-form-item>
             </t-col>
             <t-col :span="6">
-              <t-form-item label="删除历史日志(天)" name="delete_history_log_day">
+              <t-form-item :label="t('page.attack_log_config.delete_history_days')" name="delete_history_log_day">
                 <t-input-number v-model="logConfig.delete_history_log_day" style="width: 100%" :min="1" />
               </t-form-item>
             </t-col>
             <t-col :span="6">
-              <t-form-item label="日志归档最大记录数" name="log_db_size">
+              <t-form-item :label="t('page.attack_log_config.log_db_size')" name="log_db_size">
                 <t-input-number v-model="logConfig.log_db_size" style="width: 100%" :min="0" />
               </t-form-item>
             </t-col>
             <t-col :span="6">
-              <t-form-item label="日志归档最大文件(MB)" name="db_file_size">
+              <t-form-item :label="t('page.attack_log_config.db_file_size')" name="db_file_size">
                 <t-input-number v-model="logConfig.db_file_size" style="width: 100%" :min="0" />
               </t-form-item>
             </t-col>
@@ -77,33 +77,33 @@
 
           <t-row :gutter="16">
             <t-col :span="6">
-              <t-form-item label="是否开启日志持久化" name="log_persist_enable">
+              <t-form-item :label="t('page.attack_log_config.log_persist')" name="log_persist_enable">
                 <t-select v-model="logConfig.log_persist_enable" style="width: 100%">
-                  <t-option value="1" label="开启" />
-                  <t-option value="0" label="关闭" />
+                  <t-option value="1" :label="t('page.attack_log_config.enable')" />
+                  <t-option value="0" :label="t('page.attack_log_config.disable')" />
                 </t-select>
               </t-form-item>
             </t-col>
             <t-col :span="6">
-              <t-form-item label="数据库批量插入数量" name="batch_insert">
+              <t-form-item :label="t('page.attack_log_config.batch_insert')" name="batch_insert">
                 <t-input-number v-model="logConfig.batch_insert" style="width: 100%" :min="1" />
               </t-form-item>
             </t-col>
             <t-col :span="6">
-              <t-form-item label="IP Tag 存放位置" name="ip_tag_db">
+              <t-form-item :label="t('page.attack_log_config.ip_tag_db')" name="ip_tag_db">
                 <t-select v-model="logConfig.ip_tag_db" style="width: 100%">
-                  <t-option value="0" label="主库" />
-                  <t-option value="1" label="读取 stat库" />
+                  <t-option value="0" :label="t('page.attack_log_config.main_db')" />
+                  <t-option value="1" :label="t('page.attack_log_config.stat_db')" />
                 </t-select>
               </t-form-item>
             </t-col>
             <t-col :span="6">
-              <t-form-item label="同类安全事件折叠" name="log_fold_per_minute">
+              <t-form-item :label="t('page.attack_log_config.fold_title')" name="log_fold_per_minute">
                 <div style="display: flex; gap: 8px; width: 100%; align-items: center">
                   <t-select v-model="logFoldMode" style="flex: 1" @change="handleLogFoldModeChange">
-                    <t-option value="off" label="关闭（全量入库）" />
-                    <t-option value="auto" label="自动保护（平时全量，洪峰自动削峰）" />
-                    <t-option value="fixed" label="固定每分钟上限" />
+                    <t-option value="off" :label="t('page.attack_log_config.fold_off')" />
+                    <t-option value="auto" :label="t('page.attack_log_config.fold_auto')" />
+                    <t-option value="fixed" :label="t('page.attack_log_config.fold_fixed')" />
                   </t-select>
                   <t-input-number
                     v-if="logFoldMode === 'fixed'"
@@ -115,25 +115,23 @@
                   />
                 </div>
                 <div v-if="logFoldAdvice && logFoldAdvice.auto_active" class="log-config-hint" style="color: #0052d9">
-                  自动保护削峰中：当前上限 {{ logFoldAdvice.auto_active_limit }} 条/分钟，本轮已折叠
-                  {{ logFoldAdvice.auto_folded_count }} 条（平息 10 分钟后自动恢复全量）
+                  {{ t('page.attack_log_config.auto_active_hint', { limit: logFoldAdvice.auto_active_limit, count: logFoldAdvice.auto_folded_count }) }}
                 </div>
                 <div
                   v-else-if="logFoldAdvice && logFoldAdvice.should_recommend && logFoldAdvice.recommended_k > 0"
                   class="log-config-hint"
                   style="color: #ed7b2f"
                 >
-                  检测到高频重复攻击（最高 {{ logFoldAdvice.peak_per_min }} 次/分），推荐
-                  {{ logFoldAdvice.recommended_k }} 条/分（预计省 {{ logFoldAdvice.estimated_saving_pct }}% 明细写入）
+                  {{ t('page.attack_log_config.recommend_hint', { peak: logFoldAdvice.peak_per_min, k: logFoldAdvice.recommended_k, pct: logFoldAdvice.estimated_saving_pct }) }}
                   <t-link theme="primary" style="margin-left: 6px" @click="applyRecommendedLogFold(logFoldAdvice.recommended_k)">
-                    填入推荐值
+                    {{ t('page.attack_log_config.apply_recommended') }}
                   </t-link>
                   <t-link theme="primary" style="margin-left: 6px" @click="applyRecommendedLogFold(-1)">
-                    切换自动保护
+                    {{ t('page.attack_log_config.use_auto') }}
                   </t-link>
                 </div>
                 <div v-else class="log-config-hint">
-                  同一「站点+IP+规则」每分钟最多落库的完整明细条数。超出的不落明细但计数、封禁与文件/Kafka 出口照常
+                  {{ t('page.attack_log_config.fold_help') }}
                 </div>
               </t-form-item>
             </t-col>
@@ -141,20 +139,20 @@
 
           <t-row :gutter="16">
             <t-col :span="6">
-              <t-form-item label="访问日志档位" name="access_log_mode">
+              <t-form-item :label="t('page.attack_log_config.access_mode')" name="access_log_mode">
                 <t-select v-model="logConfig.access_log_mode" style="width: 100%">
-                  <t-option value="db" label="全部入库" />
-                  <t-option value="sample" label="采样入库" />
-                  <t-option value="off" label="仅安全事件" />
+                  <t-option value="db" :label="t('page.attack_log_config.mode_db')" />
+                  <t-option value="sample" :label="t('page.attack_log_config.mode_sample')" />
+                  <t-option value="off" :label="t('page.attack_log_config.mode_off')" />
                 </t-select>
                 <div v-if="logConfig.access_log_mode !== 'db'" class="log-config-hint">
-                  「仅安全事件」会失去 CC 阈值推荐、AI 训练负样本与异常 IP 的正常行为回溯
+                  {{ t('page.attack_log_config.access_mode_warning') }}
                 </div>
               </t-form-item>
             </t-col>
 
             <t-col :span="6">
-              <t-form-item label="访问日志保留天数" name="access_log_retention_days">
+              <t-form-item :label="t('page.attack_log_config.retention_days')" name="access_log_retention_days">
                 <t-input-number v-model="logConfig.access_log_retention_days" style="width: 100%" :min="1" />
               </t-form-item>
             </t-col>
@@ -162,10 +160,10 @@
 
           <t-row :gutter="16">
             <t-col :span="12">
-              <t-form-item label="全局排除记录日志的IP" name="exclude_ip_log">
+              <t-form-item :label="t('page.attack_log_config.exclude_ip')" name="exclude_ip_log">
                 <t-textarea
                   v-model="logConfig.exclude_ip_log"
-                  placeholder="单IP/CIDR/通配符/区间，或 group:组短码 引用IP组；逗号或换行分隔，#开头为注释。只静音正常请求，安全事件照常记录；站点级清单在网站编辑里"
+                  :placeholder="t('page.attack_log_config.exclude_ip_placeholder')"
                   :autosize="{ minRows: 2, maxRows: 6 }"
                   style="width: 100%"
                 />
@@ -449,9 +447,9 @@
           @filter-change="onFilterChange"
         >
           <template #action="{ row }">
-            <t-tag v-if="row.action === '放行'" shape="round" theme="success">{{ row.action }}</t-tag>
-            <t-tag v-if="row.action === '阻止'" shape="round" theme="danger">{{ row.action }}</t-tag>
-            <t-tag v-if="row.action === '禁止'" shape="round" theme="warning">{{ row.action }}</t-tag>
+            <t-tag v-if="row.action === '放行'" shape="round" theme="success">{{ actionLabel(row.action) }}</t-tag>
+            <t-tag v-if="row.action === '阻止'" shape="round" theme="danger">{{ actionLabel(row.action) }}</t-tag>
+            <t-tag v-if="row.action === '禁止'" shape="round" theme="warning">{{ actionLabel(row.action) }}</t-tag>
           </template>
           <template #rule="{ row }">
             <t-tag v-if="row.rule !== ''" shape="round" theme="primary" variant="outline">{{ row.rule }}</t-tag>
@@ -790,6 +788,17 @@ const action_options = computed(() => [
   { label: t('common.defense_status.pass'), value: '放行' },
   { label: t('common.defense_status.forbid'), value: '禁止' },
 ]);
+
+const ACTION_LABEL_KEYS: Record<string, string> = {
+  阻止: 'common.defense_status.stop',
+  放行: 'common.defense_status.pass',
+  禁止: 'common.defense_status.forbid',
+};
+
+function actionLabel(action: string): string {
+  const key = ACTION_LABEL_KEYS[action];
+  return key ? t(key) : action;
+}
 
 const method_options = computed(() => [
   { label: t('common.all'), value: '' },
@@ -1194,7 +1203,7 @@ const ipExtractDialogVisible = ref(false);
 const ipExtractFormData = ref<Record<string, any>>({
   item: 'gwaf_proxy_header',
   value: '',
-  remarks: '获取访客IP头信息（按照顺序）',
+  remarks: t('page.attack_log_config.ip_extract_default_remarks'),
 });
 const ipExtractRules: FormProps['rules'] = {
   item: [{ required: true, message: '', type: 'error' }],
@@ -1574,8 +1583,8 @@ function fmtCnt(n: any): string {
   if (n === undefined || n === null || n === '') return '';
   const v = Number(n);
   if (Number.isNaN(v)) return '';
-  if (v >= 10000) return ` · ${(v / 10000).toFixed(1)} 万条`;
-  return ` · ${v} 条`;
+  if (v >= 10000) return ` · ${t('page.attack_log_config.count_wan', { n: (v / 10000).toFixed(1) })}`;
+  return ` · ${t('page.attack_log_config.count_one', { n: v })}`;
 }
 
 // 归档分片的显示名：实时单独标出，按月分区显示「年-月」，
@@ -2111,7 +2120,7 @@ function handleIPExtractIssue() {
 // 快捷选择IP头信息
 function selectIPHeader(headerValue: string) {
   ipExtractFormData.value.value = headerValue;
-  MessagePlugin.success(`已选择: ${headerValue}`);
+  MessagePlugin.success(t('page.attack_log_config.selected_success', { value: headerValue }));
 }
 
 // 打开视频教程
@@ -2156,5 +2165,72 @@ defineExpose({ resetState });
   font-size: 12px;
   color: var(--td-warning-color);
   line-height: 1.4;
+}
+
+.table-toolbar {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.table-toolbar .right-actions {
+  max-width: 100%;
+}
+
+@media (max-width: 1023px) {
+  .table-toolbar .left-actions,
+  .table-toolbar .right-actions {
+    width: 100%;
+  }
+
+  .table-toolbar .right-actions :deep(.t-space) {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .log-config-card :deep(.t-card__body) {
+    padding: 12px;
+  }
+
+  .log-config-card :deep(.t-card__body > div:first-child) {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .log-config-card :deep(.t-row > .t-col) {
+    flex: 0 0 100%;
+    max-width: 100%;
+  }
+
+  .log-config-form :deep(.t-form__item) {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+    margin-bottom: 12px;
+  }
+
+  .log-config-form :deep(.t-form__label) {
+    width: auto !important;
+    margin-bottom: 4px;
+    text-align: left !important;
+  }
+
+  .log-config-form :deep(.t-form__controls) {
+    width: 100%;
+    min-width: 0;
+    margin-left: 0 !important;
+  }
+
+  .log-config-form :deep(.t-form__controls-content) {
+    display: block;
+    width: 100%;
+  }
+
+  .log-config-form :deep(.t-input-number),
+  .log-config-form :deep(.t-select),
+  .log-config-form :deep(.t-textarea) {
+    width: 100% !important;
+    max-width: 100%;
+    min-width: 0;
+  }
 }
 </style>

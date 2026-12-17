@@ -19,16 +19,14 @@
       @close="handleDismissLogFoldTip"
     >
       <template #message>
-        检测到近 5 分钟存在高频同类重复攻击（单来源最高 {{ logFoldAdvice.peak_per_min }} 次/分钟，速率
-        {{ logFoldAdvice.sec_event_rps }} 条/秒），开启日志折叠（推荐 {{ logFoldAdvice.recommended_k }}
-        条/分钟）预计可减少 {{ logFoldAdvice.estimated_saving_pct }}% 明细写入并缓解数据库压力，且不影响统计、封禁与文件/Kafka 出口。
+        {{ t('dashboard.log_fold_advice_tip', { peak: logFoldAdvice.peak_per_min, rps: logFoldAdvice.sec_event_rps, k: logFoldAdvice.recommended_k, pct: logFoldAdvice.estimated_saving_pct }) }}
       </template>
       <template #operation>
         <span class="tips-link" style="margin-right: 12px" @click="handleApplyLogFold(logFoldAdvice.recommended_k)">
-          一键设为 {{ logFoldAdvice.recommended_k }}
+          {{ t('dashboard.log_fold_set', { k: logFoldAdvice.recommended_k }) }}
         </span>
-        <span class="tips-link" style="margin-right: 12px" @click="handleApplyLogFold(-1)"> 开启自动保护 </span>
-        <span class="tips-link" @click="handleDismissLogFoldTip"> 7天内不再提示 </span>
+        <span class="tips-link" style="margin-right: 12px" @click="handleApplyLogFold(-1)"> {{ t('dashboard.log_fold_auto') }} </span>
+        <span class="tips-link" @click="handleDismissLogFoldTip"> {{ t('dashboard.log_fold_dismiss') }} </span>
       </template>
     </t-alert>
 
@@ -296,15 +294,15 @@ function handleApplyLogFold(val: number) {
         }
         const msg =
           val === -1
-            ? '已开启同类安全事件自动保护（平时全量入库，洪峰自动削峰）'
-            : `已将同类安全事件折叠上限设为 ${val} 条/分钟，即时生效`;
+            ? t('dashboard.log_fold_enabled')
+            : t('dashboard.log_fold_set_success', { val });
         MessagePlugin.success(msg);
       } else {
-        MessagePlugin.error((res && res.msg) || '保存失败');
+        MessagePlugin.error((res && res.msg) || t('dashboard.log_fold_save_failed'));
       }
     })
     .catch(() => {
-      MessagePlugin.error('保存日志折叠配置失败');
+      MessagePlugin.error(t('dashboard.log_fold_config_failed'));
     });
 }
 

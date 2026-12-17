@@ -2,12 +2,12 @@
   <div>
     <div class="header-bar">
       <div>
-        <span v-if="!embed" class="page-title">内置专项防护</span>
+        <span v-if="!embed" class="page-title">{{ t('page.special_rule.title') }}</span>
         <t-tag theme="primary" variant="light" size="small" :style="embed ? '' : 'margin-left: 10px'">
-          规则库版本：{{ packVersion || 'builtin' }}
+          {{ t('page.special_rule.pack_version', { version: packVersion || 'builtin' }) }}
         </t-tag>
         <t-tag v-if="locked" theme="warning" variant="light" size="small" style="margin-left: 6px">
-          已锁定 (lock.txt)
+          {{ t('page.special_rule.locked_tag') }}
         </t-tag>
         <t-button
           theme="default"
@@ -17,7 +17,7 @@
           :loading="checkingUpdate"
           @click="handleCheckUpdate"
         >
-          检查更新
+          {{ t('page.special_rule.check_update') }}
         </t-button>
         <t-button
           v-if="locked"
@@ -28,16 +28,16 @@
           :loading="reloading"
           @click="handleReloadDisk"
         >
-          重新加载
+          {{ t('page.special_rule.reload') }}
         </t-button>
       </div>
       <div class="header-actions">
-        <t-button theme="default" size="small" @click="batchSetObserve">批量设为观察</t-button>
+        <t-button theme="default" size="small" @click="batchSetObserve">{{ t('page.special_rule.batch_observe') }}</t-button>
         <t-button theme="default" size="small" @click="handleReset">
-          {{ isSite ? '全部恢复跟随全局' : '恢复官方推荐' }}
+          {{ isSite ? t('page.special_rule.reset_follow_global') : t('page.special_rule.reset_recommended') }}
         </t-button>
         <t-button theme="primary" size="small" :loading="saving" @click="handleSave">
-          保存并热生效
+          {{ t('page.special_rule.save_apply') }}
         </t-button>
       </div>
     </div>
@@ -45,67 +45,67 @@
     <t-alert
       theme="info"
       style="margin-bottom: 12px"
-      message="专项防护覆盖 Fastjson 反序列化、JNDI/Log4Shell、PHP 上传进度注入、IIS 路径归一化及响应报错泄露等高危专项威胁。独立生效不受全局 Body 观察模式降级；命中日志自动归入「风险日志 → 专项防护」分组。"
+      :message="t('page.special_rule.alert_desc')"
     />
 
     <div class="toolbar">
       <div class="toolbar-left">
         <template v-if="!lockedSite">
-          <span class="scope-label">配置范围：</span>
+          <span class="scope-label">{{ t('page.special_rule.scope_label') }}</span>
           <t-select
             v-model="selectedHostCode"
             style="width: 260px"
             filterable
             @change="onScopeChange"
           >
-            <t-option value="" label="全局默认策略（全部未覆写站点生效）" />
+            <t-option value="" :label="t('page.special_rule.scope_global_default')" />
             <t-option
               v-for="h in hostOptions"
               :key="h.value"
               :value="h.value"
-              :label="'站点：' + h.label"
+              :label="t('page.special_rule.scope_site', { name: h.label })"
             />
           </t-select>
         </template>
 
         <t-select v-model="categoryFilter" style="width: 185px" @change="resetPage">
-          <t-option value="all" label="全部分类" />
-          <t-option value="10" label="10段 · 反序列化/组件RCE" />
-          <t-option value="20" label="20段 · 路径/解析绕过" />
-          <t-option value="30" label="30段 · 响应信息泄露" />
+          <t-option value="all" :label="t('page.special_rule.category_all')" />
+          <t-option value="10" :label="t('page.special_rule.category_10')" />
+          <t-option value="20" :label="t('page.special_rule.category_20')" />
+          <t-option value="30" :label="t('page.special_rule.category_30')" />
         </t-select>
 
         <t-input
           v-model="keyword"
           clearable
-          placeholder="搜索 SAMWAF- 编号 / CVE / 名称..."
+          :placeholder="t('page.special_rule.search_placeholder')"
           style="width: 220px"
           @change="resetPage"
         />
 
         <t-select v-model="effectiveFilter" style="width: 135px" @change="resetPage">
-          <t-option value="all" label="全部生效状态" />
-          <t-option value="block" label="拦截 / 脱敏" />
-          <t-option value="observe" label="观察模式" />
-          <t-option value="off" label="关闭" />
+          <t-option value="all" :label="t('page.special_rule.effective_all')" />
+          <t-option value="block" :label="t('page.special_rule.effective_block')" />
+          <t-option value="observe" :label="t('page.special_rule.effective_observe')" />
+          <t-option value="off" :label="t('page.special_rule.mode_off')" />
         </t-select>
 
         <t-select v-model="actionSettingFilter" style="width: 145px" @change="resetPage">
-          <t-option value="all" label="全部动作设置" />
-          <t-option v-if="isSite" value="override" label="仅站点已覆写" />
-          <t-option v-if="isSite" value="inherit" label="跟随全局" />
-          <t-option value="block" label="设为拦截/脱敏" />
-          <t-option value="observe" label="设为观察" />
-          <t-option value="off" label="设为关闭" />
+          <t-option value="all" :label="t('page.special_rule.action_filter_all')" />
+          <t-option v-if="isSite" value="override" :label="t('page.special_rule.action_filter_override')" />
+          <t-option v-if="isSite" value="inherit" :label="t('page.special_rule.follow_global')" />
+          <t-option value="block" :label="t('page.special_rule.action_filter_block')" />
+          <t-option value="observe" :label="t('page.special_rule.action_filter_observe')" />
+          <t-option value="off" :label="t('page.special_rule.action_filter_off')" />
         </t-select>
       </div>
 
       <div v-if="!isSite" class="toolbar-right">
-        <span class="scope-label">版本新增规则策略：</span>
+        <span class="scope-label">{{ t('page.special_rule.upgrade_policy_label') }}</span>
         <t-select v-model="upgradePolicy" style="width: 185px">
-          <t-option value="recommended" label="按官方推荐（推荐）" />
-          <t-option value="observe" label="新增统一先观察" />
-          <t-option value="off" label="新增默认关闭" />
+          <t-option value="recommended" :label="t('page.special_rule.policy_recommended')" />
+          <t-option value="observe" :label="t('page.special_rule.policy_observe')" />
+          <t-option value="off" :label="t('page.special_rule.policy_off')" />
         </t-select>
       </div>
     </div>
@@ -116,7 +116,7 @@
         :class="{ 'is-active': effectiveFilter === 'block' }"
         @click="toggleEffectiveStat('block')"
       >
-        <div class="stat-label">生效：拦截 / 脱敏</div>
+        <div class="stat-label">{{ t('page.special_rule.stat_block') }}</div>
         <div class="stat-val danger">{{ stats.block }}</div>
       </div>
       <div
@@ -124,7 +124,7 @@
         :class="{ 'is-active': effectiveFilter === 'observe' }"
         @click="toggleEffectiveStat('observe')"
       >
-        <div class="stat-label">生效：观察模式</div>
+        <div class="stat-label">{{ t('page.special_rule.stat_observe') }}</div>
         <div class="stat-val warn">{{ stats.observe }}</div>
       </div>
       <div
@@ -132,7 +132,7 @@
         :class="{ 'is-active': effectiveFilter === 'off' }"
         @click="toggleEffectiveStat('off')"
       >
-        <div class="stat-label">生效：关闭（零开销）</div>
+        <div class="stat-label">{{ t('page.special_rule.stat_off') }}</div>
         <div class="stat-val muted">{{ stats.off }}</div>
       </div>
       <div
@@ -140,11 +140,12 @@
         :class="{ clickable: isSite, 'is-active': isSite && actionSettingFilter === 'override' }"
         @click="isSite && toggleOverrideStat()"
       >
-        <div class="stat-label">{{ isSite ? '本站点单独覆写' : '内置专项规则总数' }}</div>
+        <div class="stat-label">{{ isSite ? t('page.special_rule.stat_override') : t('page.special_rule.stat_total') }}</div>
         <div class="stat-val primary">{{ isSite ? stats.override : rules.length }}</div>
       </div>
     </div>
 
+    <div class="rule-table-wrap">
     <t-table
       row-key="id"
       :data="pagedRules"
@@ -189,7 +190,7 @@
           variant="light"
           :theme="row.risk_level >= 3 ? 'danger' : 'warning'"
         >
-          {{ row.risk_level >= 3 ? '严重' : '高/中危' }}
+          {{ row.risk_level >= 3 ? t('page.special_rule.risk_critical') : t('page.special_rule.risk_medium') }}
         </t-tag>
       </template>
 
@@ -202,7 +203,7 @@
           {{ effectiveLabel(calcEffective(row), row.phase === 'response') }}
         </t-tag>
         <div v-if="isSite" class="inherit-hint">
-          {{ editActions[row.id] === 'inherit' ? '跟随全局' : '站点已覆写' }}
+          {{ editActions[row.id] === 'inherit' ? t('page.special_rule.follow_global') : t('page.special_rule.site_overridden') }}
         </div>
       </template>
 
@@ -212,34 +213,35 @@
           variant="default-filled"
           size="small"
         >
-          <t-radio-button v-if="isSite" value="inherit">跟随全局</t-radio-button>
-          <t-radio-button value="off">关闭</t-radio-button>
-          <t-radio-button value="observe">观察</t-radio-button>
+          <t-radio-button v-if="isSite" value="inherit">{{ t('page.special_rule.follow_global') }}</t-radio-button>
+          <t-radio-button value="off">{{ t('page.special_rule.mode_off') }}</t-radio-button>
+          <t-radio-button value="observe">{{ t('page.special_rule.mode_observe') }}</t-radio-button>
           <t-radio-button value="block">
-            {{ row.phase === 'response' ? '脱敏/拦' : '拦截' }}
+            {{ row.phase === 'response' ? t('page.special_rule.action_mask_block_short') : t('page.special_rule.mode_block') }}
           </t-radio-button>
         </t-radio-group>
       </template>
 
       <template #op="{ row }">
-        <t-link theme="primary" hover="color" @click="openDetail(row)">详情</t-link>
+        <t-link theme="primary" hover="color" @click="openDetail(row)">{{ t('page.special_rule.detail') }}</t-link>
       </template>
     </t-table>
+    </div>
 
     <t-drawer
       v-model:visible="drawerVisible"
-      :header="currentRule ? currentRule.id + ' · ' + currentRule.name : '规则详情'"
-      size="480px"
+      :header="currentRule ? currentRule.id + ' · ' + currentRule.name : t('page.special_rule.detail_title')"
+      size="min(480px, 100vw)"
       :footer="false"
       :z-index="3000"
     >
       <div v-if="currentRule" class="drawer-content">
         <div class="kv-row">
-          <span class="kv-key">规则编码：</span>
-          <code>{{ currentRule.id }}</code>（永久唯一，废弃不复用）
+          <span class="kv-key">{{ t('page.special_rule.rule_code_label') }}</span>
+          <code>{{ currentRule.id }}</code>{{ t('page.special_rule.rule_code_hint') }}
         </div>
         <div class="kv-row">
-          <span class="kv-key">关联 CVE：</span>
+          <span class="kv-key">{{ t('page.special_rule.related_cve_label') }}</span>
           <template v-if="currentRule.cves && currentRule.cves.length">
             <t-tag
               v-for="c in currentRule.cves"
@@ -251,41 +253,41 @@
               {{ c }}
             </t-tag>
           </template>
-          <span v-else class="muted-text">无（通用安全加固）</span>
+          <span v-else class="muted-text">{{ t('page.special_rule.no_cve') }}</span>
         </div>
         <div class="kv-row">
-          <span class="kv-key">所属分类：</span>
-          <span>{{ currentRule.category }}段 · {{ currentRule.category_name }}</span>
+          <span class="kv-key">{{ t('page.special_rule.category_label') }}</span>
+          <span>{{ t('page.special_rule.category_segment', { category: currentRule.category, name: currentRule.category_name }) }}</span>
         </div>
         <div class="kv-row">
-          <span class="kv-key">检测阶段：</span>
+          <span class="kv-key">{{ t('page.special_rule.phase_label') }}</span>
           <t-tag size="small" theme="primary" variant="light">{{ currentRule.phase_label }}</t-tag>
         </div>
         <div class="kv-row">
-          <span class="kv-key">日志归组标签：</span>
-          <code>专项防护:{{ currentRule.id }} {{ currentRule.short_name }}</code>
+          <span class="kv-key">{{ t('page.special_rule.log_tag_label') }}</span>
+          <code>{{ t('page.special_rule.log_tag_value', { code: currentRule.id, name: currentRule.short_name }) }}</code>
         </div>
         <t-divider />
-        <div class="detail-section-title">检测原理与性能说明</div>
+        <div class="detail-section-title">{{ t('page.special_rule.detail_section_principle') }}</div>
         <p class="detail-text">{{ currentRule.detail }}</p>
-        <div class="detail-section-title">误报评估与建议</div>
+        <div class="detail-section-title">{{ t('page.special_rule.detail_section_fp') }}</div>
         <t-alert theme="info" :message="currentRule.fp_tip" />
       </div>
     </t-drawer>
 
     <t-dialog
       v-model:visible="upgradeDialogVisible"
-      header="内置专项防护规则库升级"
-      width="760px"
+      :header="t('page.special_rule.upgrade_dialog_title')"
+      width="min(760px, calc(100vw - 32px))"
       :footer="false"
       :z-index="3000"
     >
       <div v-if="upgradeInfo" class="upgrade-box">
         <div class="upgrade-meta">
-          <span>当前版本：<strong>{{ upgradeInfo.current_version }}</strong></span>
-          <span style="margin-left: 18px">最新版本：<strong>{{ upgradeInfo.latest_version }}</strong></span>
+          <span>{{ t('page.special_rule.current_version_label') }}<strong>{{ upgradeInfo.current_version }}</strong></span>
+          <span style="margin-left: 18px">{{ t('page.special_rule.latest_version_label') }}<strong>{{ upgradeInfo.latest_version }}</strong></span>
           <t-tag theme="success" variant="light" size="small" style="margin-left: 12px">
-            Ed25519 签名已校验 ({{ upgradeInfo.key_id }})
+            {{ t('page.special_rule.signature_verified', { key: upgradeInfo.key_id }) }}
           </t-tag>
         </div>
 
@@ -293,23 +295,23 @@
           v-if="upgradeInfo.locked"
           theme="warning"
           style="margin-bottom: 12px"
-          message="检测到 data/samwafspecrule/lock.txt，本地规则已被锁定，在线升级已禁用。如需恢复自动/在线升级，请移除 lock.txt。"
+          :message="t('page.special_rule.locked_alert')"
         />
         <t-alert
           v-else-if="!upgradeInfo.need_update"
           theme="success"
           style="margin-bottom: 12px"
-          message="当前规则库已是最新版本，无需升级。"
+          :message="t('page.special_rule.latest_alert')"
         />
         <t-alert
           v-else
           theme="info"
           style="margin-bottom: 12px"
-          :message="upgradeInfo.changelog || '检测到新版专项防护规则库，升级仅更新规则定义并热生效，保留您已配置的全局与站点策略。'"
+          :message="upgradeInfo.changelog || t('page.special_rule.changelog_fallback')"
         />
 
         <div v-if="upgradeInfo.changes && upgradeInfo.changes.length" class="changes-section">
-          <div class="changes-title">本次规则库覆盖/变更明细（共 {{ upgradeInfo.changes.length }} 项）：</div>
+          <div class="changes-title">{{ t('page.special_rule.changes_title', { count: upgradeInfo.changes.length }) }}</div>
           <div class="changes-list">
             <div v-for="c in upgradeInfo.changes" :key="c.id + c.change_type" class="change-item">
               <div class="change-head">
@@ -318,7 +320,7 @@
                   variant="light"
                   :theme="c.change_type === 'added' ? 'success' : (c.change_type === 'deprecated' ? 'default' : 'primary')"
                 >
-                  {{ c.change_type === 'added' ? '新增' : (c.change_type === 'deprecated' ? '废弃' : '优化') }}
+                  {{ c.change_type === 'added' ? t('page.special_rule.change_added') : (c.change_type === 'deprecated' ? t('page.special_rule.change_deprecated') : t('page.special_rule.change_optimized')) }}
                 </t-tag>
                 <code class="change-id">{{ c.id }}</code>
                 <strong>{{ c.name }}</strong>
@@ -333,20 +335,20 @@
                   {{ cve }}
                 </t-tag>
               </div>
-              <div v-if="c.summary" class="change-summary">{{ c.summary }}</div>
+              <div v-if="c.summary" class="change-summary">{{ localizeBuiltinRule({ id: c.id }).summary || c.summary }}</div>
             </div>
           </div>
         </div>
 
         <div class="upgrade-footer">
-          <t-button theme="default" @click="upgradeDialogVisible = false">关闭</t-button>
+          <t-button theme="default" @click="upgradeDialogVisible = false">{{ t('page.special_rule.close') }}</t-button>
           <t-button
             v-if="upgradeInfo.need_update && !upgradeInfo.locked"
             theme="primary"
             :loading="applyingUpdate"
             @click="handleApplyUpdate"
           >
-            立即升级并热生效
+            {{ t('page.special_rule.apply_update') }}
           </t-button>
         </div>
       </div>
@@ -357,6 +359,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
 import { MessagePlugin } from 'tdesign-vue-next';
+import { useI18n } from 'vue-i18n';
 import { allhost } from '@/apis/host';
 import {
   wafSpecialRuleListApi,
@@ -383,6 +386,29 @@ const props = withDefaults(
 const emit = defineEmits<{
   (e: 'saved'): void;
 }>();
+
+const { t, te } = useI18n();
+
+// Встроенный набор правил приходит с бэкенда с китайскими метаданными; для известных id
+// подставляем локализованные поля, новые/неизвестные правила показываем как пришли.
+function localizeBuiltinRule(rule: any) {
+  if (!rule || !rule.id) return rule;
+  const id = String(rule.id).replace(/-/g, '_');
+  const f = (field: string, fallback: any) => {
+    const key = `page.special_rule.builtin.${id}.${field}`;
+    return te(key) ? t(key) : fallback;
+  };
+  return {
+    ...rule,
+    short_name: f('short_name', rule.short_name),
+    name: f('name', rule.name),
+    category_name: f('category_name', rule.category_name),
+    phase_label: f('phase_label', rule.phase_label),
+    detail: f('detail', rule.detail),
+    fp_tip: f('fp_tip', rule.fp_tip),
+    summary: f('summary', rule.summary),
+  };
+}
 
 const loading = ref(false);
 const saving = ref(false);
@@ -412,39 +438,39 @@ const isSite = computed(() => selectedHostCode.value !== '');
 const tableColumns = computed<any[]>(() => {
   const actionFilterList = isSite.value
     ? [
-        { label: '仅站点已覆写', value: 'override' },
-        { label: '跟随全局', value: 'inherit' },
-        { label: '设为拦截/脱敏', value: 'block' },
-        { label: '设为观察', value: 'observe' },
-        { label: '设为关闭', value: 'off' },
+        { label: t('page.special_rule.action_filter_override'), value: 'override' },
+        { label: t('page.special_rule.follow_global'), value: 'inherit' },
+        { label: t('page.special_rule.action_filter_block'), value: 'block' },
+        { label: t('page.special_rule.action_filter_observe'), value: 'observe' },
+        { label: t('page.special_rule.action_filter_off'), value: 'off' },
       ]
     : [
-        { label: '设为拦截/脱敏', value: 'block' },
-        { label: '设为观察', value: 'observe' },
-        { label: '设为关闭', value: 'off' },
+        { label: t('page.special_rule.action_filter_block'), value: 'block' },
+        { label: t('page.special_rule.action_filter_observe'), value: 'observe' },
+        { label: t('page.special_rule.action_filter_off'), value: 'off' },
       ];
   return [
-    { colKey: 'id', title: '规则编码', width: 150 },
-    { colKey: 'name', title: '专项规则名称与关联 CVE', minWidth: 230 },
-    { colKey: 'phase_label', title: '检测阶段', width: 140 },
-    { colKey: 'risk_level', title: '风险', width: 75 },
+    { colKey: 'id', title: t('page.special_rule.col_rule_code'), width: 150 },
+    { colKey: 'name', title: t('page.special_rule.col_rule_name'), minWidth: 230 },
+    { colKey: 'phase_label', title: t('page.special_rule.col_phase'), width: 140 },
+    { colKey: 'risk_level', title: t('page.special_rule.col_risk'), width: 110 },
     {
       colKey: 'effective',
-      title: '实际生效',
-      width: 120,
+      title: t('page.special_rule.col_effective'),
+      width: 160,
       filter: {
         type: 'single',
         resetValue: 'all',
         list: [
-          { label: '拦截 / 脱敏', value: 'block' },
-          { label: '观察模式', value: 'observe' },
-          { label: '关闭', value: 'off' },
+          { label: t('page.special_rule.effective_block'), value: 'block' },
+          { label: t('page.special_rule.effective_observe'), value: 'observe' },
+          { label: t('page.special_rule.mode_off'), value: 'off' },
         ],
       },
     },
     {
       colKey: 'action_ctrl',
-      title: '动作设置',
+      title: t('page.special_rule.col_action'),
       width: 255,
       filter: {
         type: 'single',
@@ -452,7 +478,7 @@ const tableColumns = computed<any[]>(() => {
         list: actionFilterList,
       },
     },
-    { colKey: 'op', title: '操作', width: 65 },
+    { colKey: 'op', title: t('page.special_rule.col_op'), width: 100 },
   ];
 });
 
@@ -558,17 +584,17 @@ async function loadRules() {
       packVersion.value = res.data.pack_version || '';
       locked.value = !!res.data.locked;
       upgradePolicy.value = res.data.upgrade_policy || 'recommended';
-      rules.value = res.data.rules || [];
+      rules.value = (res.data.rules || []).map(localizeBuiltinRule);
       const nextMap: Record<string, string> = {};
       rules.value.forEach((r: any) => {
         nextMap[r.id] = isSite.value ? r.site_action || 'inherit' : r.global_action || 'observe';
       });
       editActions.value = nextMap;
     } else {
-      MessagePlugin.error((res && res.msg) || '加载专项防护规则失败');
+      MessagePlugin.error((res && res.msg) || t('page.special_rule.msg_load_failed'));
     }
   } catch {
-    MessagePlugin.error('加载专项防护规则异常');
+    MessagePlugin.error(t('page.special_rule.msg_load_error'));
   } finally {
     loading.value = false;
   }
@@ -613,9 +639,9 @@ function effectiveTheme(act: string): 'danger' | 'warning' | 'default' {
 }
 
 function effectiveLabel(act: string, isResp: boolean): string {
-  if (act === 'block') return isResp ? '脱敏/拦截' : '拦截';
-  if (act === 'observe') return '观察';
-  return '关闭';
+  if (act === 'block') return isResp ? t('page.special_rule.effective_label_mask_block') : t('page.special_rule.mode_block');
+  if (act === 'observe') return t('page.special_rule.mode_observe');
+  return t('page.special_rule.mode_off');
 }
 
 function batchSetObserve() {
@@ -624,7 +650,7 @@ function batchSetObserve() {
     next[r.id] = 'observe';
   });
   editActions.value = next;
-  MessagePlugin.info('已批量切换为「观察」，点击「保存并热生效」后生效');
+  MessagePlugin.info(t('page.special_rule.msg_batch_observe'));
 }
 
 async function handleSave() {
@@ -636,14 +662,14 @@ async function handleSave() {
       upgrade_policy: isSite.value ? '' : upgradePolicy.value,
     });
     if (res && res.code === 0) {
-      MessagePlugin.success(res.msg || '保存成功并已热生效');
+      MessagePlugin.success(res.msg || t('page.special_rule.msg_save_success'));
       await loadRules();
       emit('saved');
     } else {
-      MessagePlugin.error((res && res.msg) || '保存失败');
+      MessagePlugin.error((res && res.msg) || t('page.special_rule.msg_save_failed'));
     }
   } catch {
-    MessagePlugin.error('保存异常');
+    MessagePlugin.error(t('page.special_rule.msg_save_error'));
   } finally {
     saving.value = false;
   }
@@ -653,14 +679,14 @@ async function handleReset() {
   try {
     const res: any = await wafSpecialRuleResetApi({ host_code: selectedHostCode.value });
     if (res && res.code === 0) {
-      MessagePlugin.success(res.msg || '已恢复默认配置');
+      MessagePlugin.success(res.msg || t('page.special_rule.msg_reset_success'));
       await loadRules();
       emit('saved');
     } else {
-      MessagePlugin.error((res && res.msg) || '重置失败');
+      MessagePlugin.error((res && res.msg) || t('page.special_rule.msg_reset_failed'));
     }
   } catch {
-    MessagePlugin.error('重置异常');
+    MessagePlugin.error(t('page.special_rule.msg_reset_error'));
   }
 }
 
@@ -674,14 +700,21 @@ async function handleCheckUpdate() {
   try {
     const res: any = await wafSpecialRuleUpdateCheckApi();
     if (res && res.code === 0 && res.data) {
-      upgradeInfo.value = res.data;
+      const info = { ...res.data };
+      if (Array.isArray(info.changes)) {
+        info.changes = info.changes.map((c: any) => ({
+          ...c,
+          name: localizeBuiltinRule({ id: c.id }).name || c.name,
+        }));
+      }
+      upgradeInfo.value = info;
       locked.value = !!res.data.locked;
       upgradeDialogVisible.value = true;
     } else {
-      MessagePlugin.error((res && res.msg) || '检查更新失败');
+      MessagePlugin.error((res && res.msg) || t('page.special_rule.msg_check_update_failed'));
     }
   } catch {
-    MessagePlugin.error('检查更新请求异常');
+    MessagePlugin.error(t('page.special_rule.msg_check_update_error'));
   } finally {
     checkingUpdate.value = false;
   }
@@ -692,15 +725,15 @@ async function handleApplyUpdate() {
   try {
     const res: any = await wafSpecialRuleUpdateApplyApi();
     if (res && res.code === 0) {
-      MessagePlugin.success(res.msg || '规则库升级成功并已热生效');
+      MessagePlugin.success(res.msg || t('page.special_rule.msg_upgrade_success'));
       upgradeDialogVisible.value = false;
       await loadRules();
       emit('saved');
     } else {
-      MessagePlugin.error((res && res.msg) || '规则库升级失败');
+      MessagePlugin.error((res && res.msg) || t('page.special_rule.msg_upgrade_failed'));
     }
   } catch {
-    MessagePlugin.error('规则库升级请求异常');
+    MessagePlugin.error(t('page.special_rule.msg_upgrade_error'));
   } finally {
     applyingUpdate.value = false;
   }
@@ -711,14 +744,14 @@ async function handleReloadDisk() {
   try {
     const res: any = await wafSpecialRuleReloadApi();
     if (res && res.code === 0) {
-      MessagePlugin.success(res.msg || '已从本地重新加载并热生效');
+      MessagePlugin.success(res.msg || t('page.special_rule.msg_reload_success'));
       await loadRules();
       emit('saved');
     } else {
-      MessagePlugin.error((res && res.msg) || '重新加载失败');
+      MessagePlugin.error((res && res.msg) || t('page.special_rule.msg_reload_failed'));
     }
   } catch {
-    MessagePlugin.error('重新加载异常');
+    MessagePlugin.error(t('page.special_rule.msg_reload_error'));
   } finally {
     reloading.value = false;
   }
@@ -917,5 +950,53 @@ onMounted(() => {
   display: flex;
   justify-content: flex-end;
   gap: 8px;
+}
+.rule-table-wrap {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+}
+.rule-table-wrap :deep(.t-table__content) {
+  overflow-x: auto;
+}
+@media (max-width: 1023px) {
+  .header-bar > div {
+    max-width: 100%;
+  }
+  .header-actions {
+    flex-wrap: wrap;
+  }
+  .toolbar-left,
+  .toolbar-right {
+    width: 100%;
+  }
+  .toolbar-right .scope-label {
+    width: 100%;
+  }
+  .toolbar-left :deep(.t-select),
+  .toolbar-left :deep(.t-input),
+  .toolbar-right :deep(.t-select) {
+    width: 100% !important;
+    max-width: 100%;
+  }
+  .stats-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .drawer-content .kv-key {
+    display: block;
+    width: auto;
+  }
+  .drawer-content code {
+    word-break: break-all;
+  }
+  .upgrade-footer {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 480px) {
+  .stats-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 </style>

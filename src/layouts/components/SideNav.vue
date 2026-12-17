@@ -85,6 +85,8 @@ function onMenuChange(value: MenuValue) {
 .side-nav-logo-wrapper {
   display: inline-flex;
   align-items: center;
+  min-width: 0;
+  max-width: 100%;
   height: 100%;
   cursor: pointer;
 }
@@ -124,6 +126,18 @@ function onMenuChange(value: MenuValue) {
 }
 
 .version-entry-text {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* 窄屏抽屉（232px 左右）：菜单项过长时省略而不是撑出横向滚动 */
+.side-nav-menu :deep(.t-menu__item) {
+  min-width: 0;
+}
+
+.side-nav-menu :deep(.t-menu__content) {
+  min-width: 0;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;

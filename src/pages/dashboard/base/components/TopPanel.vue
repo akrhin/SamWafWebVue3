@@ -496,4 +496,39 @@ function formatNumber(val: number | string) {
   border: 1px solid rgba(255, 255, 255, 0.25);
   color: #fff;
 }
+
+@media (max-width: 1023px) {
+  .top-panel :deep(.t-col) {
+    flex: 0 0 100%;
+    max-width: 100%;
+  }
+
+  .stat-card {
+    height: auto;
+    min-height: 132px;
+    padding: 16px;
+  }
+
+  .stat-card__head {
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .stat-card__trend {
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 2px;
+    min-width: 0;
+    text-align: right;
+  }
+
+  .stat-card__trend-label {
+    line-height: 1.25;
+  }
+
+  .stat-card__number {
+    margin: 10px 0;
+    font-size: 28px;
+  }
+}
 </style>

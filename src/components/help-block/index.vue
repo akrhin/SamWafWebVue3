@@ -338,6 +338,25 @@ onBeforeUnmount(() => {
   white-space: nowrap;
 }
 
+@media (max-width: 1023px) {
+  .hb-row {
+    flex-wrap: wrap;
+  }
+
+  .hb-txt,
+  .hb-txt.is-clamp {
+    flex: 1 1 calc(100% - 28px);
+    white-space: normal;
+    overflow: visible;
+    overflow-wrap: anywhere;
+  }
+
+  .hb-doclink {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
 .hb-doclink:hover {
   color: var(--td-brand-color-hover);
   text-decoration: underline;

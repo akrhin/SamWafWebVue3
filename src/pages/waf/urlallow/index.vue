@@ -201,6 +201,10 @@ const compareTypeOptions = computed(() => [
   { label: t('page.urlallow.compare_type_option_contain'), value: '包含匹配' },
 ]);
 
+function compareTypeLabel(value: string): string {
+  return compareTypeOptions.value.find((item) => item.value === value)?.label ?? value;
+}
+
 const dataLoading = ref(false);
 const data = ref<Record<string, any>[]>([]);
 const selectedRowKeys = ref<(string | number)[]>([]);
@@ -209,7 +213,7 @@ const rowKey = 'id';
 const columns = computed<TableProps['columns']>(() => [
   { colKey: 'row-select', type: 'multiple', width: 64, fixed: 'left' },
   { title: t('page.urlallow.label_website'), align: 'left', width: 250, ellipsis: true, colKey: 'host_code' },
-  { title: t('page.urlallow.label_compare_type'), align: 'left', width: 250, ellipsis: true, colKey: 'compare_type' },
+  { title: t('page.urlallow.label_compare_type'), align: 'left', width: 250, ellipsis: true, colKey: 'compare_type', cell: (_h: any, { row }: { row: Record<string, any> }) => compareTypeLabel(row.compare_type) },
   { title: t('page.urlallow.label_url'), width: 200, ellipsis: true, colKey: 'url' },
   { title: t('common.remarks'), width: 200, ellipsis: true, colKey: 'remarks' },
   { title: t('common.create_time'), width: 200, ellipsis: true, colKey: 'create_time' },
@@ -431,7 +435,7 @@ function onConfirmBatchDelete() {
     })
     .catch((e: Error) => {
       console.log(e);
-      MessagePlugin.error('批量删除失败');
+      MessagePlugin.error(t('page.urlallow.batch_delete_failed'));
     });
 }
 
@@ -449,7 +453,7 @@ function onConfirmClearAll() {
     })
     .catch((e: Error) => {
       console.log(e);
-      MessagePlugin.error('清空失败');
+      MessagePlugin.error(t('page.urlallow.clear_failed'));
     });
 }
 

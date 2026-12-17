@@ -7,12 +7,12 @@
       <side-nav :collapsed="settingStore.isSidebarCompact" />
     </t-aside>
 
-    <!-- 移动端：抽屉式侧边菜单 -->
+    <!-- 移动端：抽屉式侧边菜单（宽度不超过视口 80%） -->
     <t-drawer
       v-else
       v-model:visible="settingStore.sidebarDrawerVisible"
       placement="left"
-      size="232px"
+      size="min(232px, 80vw)"
       :close-btn="false"
       :footer="false"
       :header="false"
@@ -181,6 +181,7 @@ onUnmounted(() => {
 
 .app-main {
   height: 100vh;
+  min-width: 0; /* flex 子项可收缩，避免表格/卡片把文档撑宽 */
   overflow: hidden;
 }
 
@@ -191,13 +192,21 @@ onUnmounted(() => {
 
 .app-content {
   padding: 24px;
+  min-width: 0;
   overflow: auto;
   background: var(--td-bg-color-page);
 }
 
-@media (max-width: 768px) {
+/* 与 setting.ts 的 MOBILE_BREAKPOINT（1024）对齐 */
+@media (max-width: 1023px) {
   .app-content {
     padding: 16px;
+  }
+}
+
+@media (max-width: 480px) {
+  .app-content {
+    padding: 12px;
   }
 }
 </style>

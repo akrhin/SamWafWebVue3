@@ -114,7 +114,7 @@ export function getLineChartDataSet({
       left: '8',
       right: '20',
       top: '38',
-      bottom: '38',
+      bottom: '56',
       containLabel: true,
     },
     legend: {
@@ -124,7 +124,7 @@ export function getLineChartDataSet({
       icon: 'roundRect',
       itemWidth: 14,
       itemHeight: 5,
-      itemGap: 32,
+      itemGap: 16,
       data: [attackName, normalName],
       textStyle: { fontSize: 12, color: placeholder },
     },
