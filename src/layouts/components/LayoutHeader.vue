@@ -247,6 +247,7 @@ const rollbackColumns = computed<TableProps['columns']>(() => [
 const langOptions: DropdownProps['options'] = [
   { content: '简体中文', value: 'zh_CN' },
   { content: 'English', value: 'en_US' },
+  { content: 'Русский', value: 'ru_RU' },
 ];
 
 const userOptions = computed<DropdownProps['options']>(() => [

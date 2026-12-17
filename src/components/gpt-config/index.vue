@@ -136,7 +136,8 @@ onMounted(() => {
 
 /** 预设服务商说明（按界面语言） */
 function gptPresetDesc(p: any) {
-  const en = String(locale.value || '').toLowerCase().indexOf('en') === 0;
+  const v = String(locale.value || '').toLowerCase();
+  const en = v.indexOf('en') === 0 || v.indexOf('ru') === 0;
   return en ? p.en : p.zh;
 }
 

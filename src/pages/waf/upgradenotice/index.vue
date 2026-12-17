@@ -152,6 +152,7 @@ import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import { MessagePlugin } from 'tdesign-vue-next';
 import type { PageInfo, TableProps } from 'tdesign-vue-next';
+import { backendLang } from '@/i18n';
 
 import {
   upgrade_notice_downgrade_ack_api,
@@ -197,7 +198,7 @@ const pagination = reactive({
 });
 
 function lang() {
-  return localStorage.getItem('lang') || 'zh_CN';
+  return backendLang(localStorage.getItem('lang'));
 }
 
 onMounted(() => {

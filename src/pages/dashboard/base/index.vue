@@ -149,6 +149,7 @@ import RankList from './components/RankList.vue';
 import { wafStatSysinfoapi } from '@/apis/stats';
 import { edit_system_config_by_item_api } from '@/apis/systemconfig';
 import { GetAnnouncementApi } from '@/apis/sysinfo';
+import { backendLang } from '@/i18n';
 import {
   upgrade_notice_downgrade_ack_api,
   upgrade_notice_popup_shown_api,
@@ -318,7 +319,7 @@ function handleDismissLogFoldTip() {
 
 // 升级须知汇总：提示条 + 重要须知弹窗
 function loadUpgradeSummary() {
-  upgrade_notice_summary_api({ lang: localStorage.getItem('lang') || 'zh_CN' })
+  upgrade_notice_summary_api({ lang: backendLang(localStorage.getItem('lang')) })
     .then((res) => {
       if (res.code !== 0 || !res.data) return;
       Object.assign(upgradeSummary, res.data);

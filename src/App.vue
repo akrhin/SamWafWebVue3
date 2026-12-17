@@ -1,25 +1,30 @@
 <template>
-  <router-view />
-  <!-- 升级完成重启后提示（按当前语言渲染富文本更新说明） -->
-  <t-dialog
-    v-model:visible="showUpgradeResultDialog"
-    width="620px"
-    :header="t('topNav.update.upgrade_success_title')"
-    :confirm-btn="t('topNav.update.confirm_and_reload')"
-    :cancel-btn="null"
-    @confirm="confirmUpgradeReload"
-  >
-    <div v-if="upgradeResultVersion" class="upgrade-result-version">
-      {{ t('topNav.update.upgrade_success_version', { version: upgradeResultVersion }) }}
-    </div>
-    <!-- eslint-disable-next-line vue/no-v-html -->
-    <div v-if="upgradeResultHtml" class="release-notes-md" v-html="upgradeResultHtml"></div>
-  </t-dialog>
+  <t-config-provider :global-config="tdesignLocale">
+    <router-view />
+    <!-- 升级完成重启后提示（按当前语言渲染富文本更新说明） -->
+    <t-dialog
+      v-model:visible="showUpgradeResultDialog"
+      width="620px"
+      :header="t('topNav.update.upgrade_success_title')"
+      :confirm-btn="t('topNav.update.confirm_and_reload')"
+      :cancel-btn="null"
+      @confirm="confirmUpgradeReload"
+    >
+      <div v-if="upgradeResultVersion" class="upgrade-result-version">
+        {{ t('topNav.update.upgrade_success_version', { version: upgradeResultVersion }) }}
+      </div>
+      <!-- eslint-disable-next-line vue/no-v-html -->
+      <div v-if="upgradeResultHtml" class="release-notes-md" v-html="upgradeResultHtml"></div>
+    </t-dialog>
+  </t-config-provider>
 </template>
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { DialogPlugin, MessagePlugin } from 'tdesign-vue-next';
+import tdesignZhCn from 'tdesign-vue-next/es/locale/zh_CN';
+import tdesignEnUs from 'tdesign-vue-next/es/locale/en_US';
+import tdesignRuRu from 'tdesign-vue-next/es/locale/ru_RU';
 import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 
@@ -39,6 +44,13 @@ const statsStore = useStatsStore();
 const notificationStore = useNotificationStore();
 const router = useRouter();
 const { t, locale } = useI18n();
+
+const tdesignLocale = computed(() => {
+  const lang = String(locale.value || 'zh_CN');
+  if (lang === 'ru_RU') return tdesignRuRu;
+  if (lang === 'en_US') return tdesignEnUs;
+  return tdesignZhCn;
+});
 
 const showUpgradeResultDialog = ref(false);
 const upgradeResultVersion = ref('');

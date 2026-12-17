@@ -206,7 +206,8 @@ const sceneLabel = computed(() => {
 
 // 官方文档（按界面语言给中/英文档）
 const docUrl = computed(() => {
-  const en = String(locale.value || '').toLowerCase().indexOf('en') === 0;
+  const v = String(locale.value || '').toLowerCase();
+  const en = v.indexOf('en') === 0 || v.indexOf('ru') === 0;
   return en ? 'https://doc.samwaf.com/en/' : 'https://doc.samwaf.com/';
 });
 const issueUrl = 'https://github.com/samwafgo/SamWaf/issues';

@@ -472,6 +472,7 @@ import {
 } from '@/apis/rules';
 import { wafGptConfigGetApi } from '@/apis/gpt';
 import GptConfigDialog from '@/components/gpt-config/index.vue';
+import { backendLang } from '@/i18n';
 
 const { t, locale } = useI18n();
 const route = useRoute();
@@ -1080,7 +1081,7 @@ function ruleActionLabel(action: string) {
 async function openAiPrompt() {
   aiPromptDialogVisible.value = true;
   try {
-    const res = await wafRuleAiPromptApi({ lang: locale.value });
+    const res = await wafRuleAiPromptApi({ lang: backendLang(locale.value) });
     if (res.code === 0 && res.data) {
       aiPromptText.value = res.data;
     } else {
@@ -1135,7 +1136,7 @@ async function onAiGenRule() {
   try {
     const res = await wafRuleAiGenApi({
       intent,
-      lang: locale.value,
+      lang: backendLang(locale.value),
       host_code: formData.value.rule_base.rule_domain_code || '',
     });
     if (res.code === 0 && res.data) {

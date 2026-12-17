@@ -94,7 +94,8 @@ const { locale } = useI18n();
 const code = ref(props.valuecontent || '');
 
 function isEn() {
-  return String(locale.value || '').toLowerCase().indexOf('en') === 0;
+  const v = String(locale.value || '').toLowerCase();
+  return v.indexOf('en') === 0 || v.indexOf('ru') === 0;
 }
 function wafDisp(it: VocabItem) {
   return (isEn() ? it.dispEn : it.dispZh) || it.text;
