@@ -6,6 +6,12 @@
   <link rel="icon" href="/favicon.ico" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="referrer" content="no-referrer" />
+  <script>
+    try {
+      var lang = (localStorage.getItem('lang') || 'zh_CN').toLowerCase();
+      document.documentElement.lang = lang.indexOf('ru') === 0 ? 'ru' : lang.indexOf('en') === 0 ? 'en' : 'zh-CN';
+    } catch (e) {}
+  </script>
   <title>SamWaf</title>
 </head>
 <body>
