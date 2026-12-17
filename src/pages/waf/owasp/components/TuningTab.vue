@@ -153,7 +153,9 @@
             >
           </div>
         </div>
-        <span class="tip">{{ t('page.owasp.tuning.request_body_limit_tip') }}</span>
+        <template #help>
+          <span>{{ t('page.owasp.tuning.request_body_limit_tip') }}</span>
+        </template>
       </t-form-item>
       <t-form-item name="request_body_in_memory_limit">
         <template #label>
@@ -176,9 +178,15 @@
             >
           </div>
         </div>
-        <span class="tip">{{ t('page.owasp.tuning.request_body_in_memory_limit_tip') }}</span>
+        <template #help>
+          <span>{{ t('page.owasp.tuning.request_body_in_memory_limit_tip') }}</span>
+        </template>
       </t-form-item>
-      <t-form-item name="body_inspect_limit">
+      <t-form-item
+        ref="bodyInspectLimitItem"
+        name="body_inspect_limit"
+        :class="{ 'highlight-focus': focusField === 'body_inspect_limit' }"
+      >
         <template #label>
           <span>{{ t('page.owasp.tuning.body_inspect_limit') }}</span>
           <t-tooltip :content="t('page.owasp.tuning.concept_body_inspect_limit_tooltip')" placement="top-left">
@@ -186,7 +194,7 @@
           </t-tooltip>
         </template>
         <div class="body-limit-field">
-          <t-input-number v-model="form.body_inspect_limit" :min="0" :step="131072" />
+          <t-input-number v-model="form.body_inspect_limit" :min="-1" :step="131072" />
           <div class="quick-presets">
             <t-tag
               v-for="p in bodyInspectLimitPresets"
@@ -198,8 +206,16 @@
               >{{ p.label }}</t-tag
             >
           </div>
+          <t-alert
+            v-if="bodyInspectConflictMsg"
+            theme="warning"
+            :message="bodyInspectConflictMsg"
+            style="margin-top: 8px; max-width: 680px"
+          />
         </div>
-        <span class="tip">{{ t('page.owasp.tuning.body_inspect_limit_tip') }}</span>
+        <template #help>
+          <span>{{ t('page.owasp.tuning.body_inspect_limit_tip') }}</span>
+        </template>
       </t-form-item>
       <t-form-item>
         <t-button theme="primary" type="submit">{{ t('common.confirm') }}</t-button>
@@ -292,7 +308,8 @@
 
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue';
-import { useRouter } from 'vue-router';
+import { nextTick } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { MessagePlugin } from 'tdesign-vue-next';
 import type { TableProps } from 'tdesign-vue-next';
@@ -301,7 +318,10 @@ import { HelpCircleIcon } from 'tdesign-icons-vue-next';
 import { owaspCRSVarDeleteApi, owaspCRSVarSetApi, owaspCRSVarsGetApi, owaspTuningGetApi, owaspTuningSetApi } from '@/apis/owasp';
 
 const { t } = useI18n();
+const route = useRoute();
 const router = useRouter();
+const focusField = ref('');
+const bodyInspectLimitItem = ref<any>(null);
 
 // 内置常用 CRS 事务变量说明（key 不含 tx. 前缀）
 //
@@ -372,11 +392,11 @@ const bodyInMemoryLimitPresets = [
   { label: '5 MB', value: 5242880 },
 ];
 const bodyInspectLimitPresets = [
-  { label: '无限制', value: 0 },
-  { label: '128 KB', value: 131072 },
+  { label: '默认 1 MB（推荐）', value: 0 },
   { label: '512 KB', value: 524288 },
   { label: '1 MB', value: 1048576 },
-  { label: '2 MB', value: 2097152 },
+  { label: '4 MB', value: 4194304 },
+  { label: '不限制（全量送检）', value: -1 },
 ];
 
 // CRS 变量
@@ -410,9 +430,30 @@ const knownVars = KNOWN_CRS_VARS;
 
 const crsVarRows = computed(() => Object.entries(crsVars.value).map(([key, value]) => ({ key, value })));
 
+const bodyInspectConflictMsg = computed(() => {
+  const inspect = Number(form.body_inspect_limit);
+  const reqLimit = Number(form.request_body_limit) > 0 ? Number(form.request_body_limit) : 13107200;
+  if (inspect === -1) return t('page.owasp.tuning.body_inspect_unlimited_warn');
+  if (inspect > reqLimit) return t('page.owasp.tuning.body_inspect_gt_limit_warn');
+  return '';
+});
+
 onMounted(() => {
   getTuning();
   getCRSVars();
+  const focus = route.query ? String(route.query.focus || '') : '';
+  if (focus === 'body_inspect_limit') {
+    focusField.value = focus;
+    nextTick(() => {
+      const dom = bodyInspectLimitItem.value?.$el || bodyInspectLimitItem.value;
+      if (dom && typeof dom.scrollIntoView === 'function') {
+        dom.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+      setTimeout(() => {
+        focusField.value = '';
+      }, 3000);
+    });
+  }
 });
 
 function gotoUrlWhitelist() {
@@ -435,7 +476,7 @@ function getTuning() {
       form.early_blocking = d.early_blocking || 0;
       form.request_body_limit = d.request_body_limit || 0;
       form.request_body_in_memory_limit = d.request_body_in_memory_limit || 0;
-      form.body_inspect_limit = d.body_inspect_limit || 0;
+      form.body_inspect_limit = typeof d.body_inspect_limit === 'number' ? d.body_inspect_limit : 0;
       earlyBool.value = form.early_blocking === 1;
     }
   });
@@ -622,6 +663,12 @@ function onDeleteVar(key: string) {
 
 .crs-vars-section {
   margin-top: 4px;
+}
+.highlight-focus {
+  background: var(--td-brand-color-light);
+  border-radius: 3px;
+  padding: 8px 6px;
+  transition: background 0.3s ease;
 }
 
 .crs-vars-header {
