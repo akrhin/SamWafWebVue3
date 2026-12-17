@@ -9,8 +9,24 @@
             <t-form-item>
               {{ t('page.one_key_mod.one_key_placeholder') }}
             </t-form-item>
-            <t-form-item :label="t('page.one_key_mod.baota_placeholder')">
-              <t-input v-model="defaultFilePath" class="search-input" :placeholder="t('page.one_key_mod.baota_placeholder')" clearable>
+            <t-form-item :label="t('page.one_key_mod.panel_preset_label')">
+              <t-select
+                v-model="selectedPreset"
+                :placeholder="t('page.one_key_mod.panel_preset_placeholder')"
+                style="width: 240px"
+                clearable
+                @change="onPresetChange"
+              >
+                <t-option
+                  v-for="item in dirPresets"
+                  :key="item.key"
+                  :value="item.key"
+                  :label="item.exists ? `${item.name} (${t('page.one_key_mod.panel_preset_detected')})` : item.name"
+                />
+              </t-select>
+            </t-form-item>
+            <t-form-item :label="t('page.one_key_mod.nginx_path_label')">
+              <t-input v-model="defaultFilePath" class="search-input" :placeholder="t('page.one_key_mod.nginx_path_placeholder')" clearable>
               </t-input>
             </t-form-item>
             <t-form-item>
@@ -117,6 +133,7 @@ import {
   wafOneKeyModDelApi,
   wafOneKeyModDetailApi,
   wafOneKeyModListApi,
+  wafOneKeyModPresetsApi,
   wafRestoreOneKeyModApi,
 } from '@/apis/onekeymod';
 import { getOnlineUrl } from '@/utils/usuallytool';
@@ -126,7 +143,9 @@ const { t } = useI18n();
 const route = useRoute();
 
 const activeTab = ref('port');
-const defaultFilePath = ref('/www/server/panel/vhost/nginx');
+const defaultFilePath = ref('');
+const selectedPreset = ref('');
+const dirPresets = ref<Record<string, any>[]>([]);
 const editFormVisible = ref(false);
 const confirmVisible = ref(false);
 const formEditData = ref<Record<string, any>>({});
@@ -167,8 +186,33 @@ onMounted(() => {
   if (route.query.tab === 'import') {
     activeTab.value = 'import';
   }
+  loadPresets();
   getList('');
 });
+
+function loadPresets() {
+  wafOneKeyModPresetsApi()
+    .then((res) => {
+      if (res.code === 0 && Array.isArray(res.data)) {
+        dirPresets.value = res.data;
+        const detected = dirPresets.value.find((item) => item.exists);
+        if (detected) {
+          selectedPreset.value = detected.key;
+          defaultFilePath.value = detected.path;
+        }
+      }
+    })
+    .catch((e: Error) => {
+      console.log(e);
+    });
+}
+
+function onPresetChange(val: any) {
+  const hit = dirPresets.value.find((item) => item.key === val);
+  if (hit) {
+    defaultFilePath.value = hit.path;
+  }
+}
 
 function getList(keyword?: string) {
   if (keyword === 'all') {

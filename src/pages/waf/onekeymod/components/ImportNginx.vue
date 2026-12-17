@@ -18,9 +18,27 @@
         />
       </t-form-item>
 
-      <t-form-item v-else :label="t('page.one_key_mod.import_dir')">
-        <t-input v-model="scanPath" style="width: 480px" :placeholder="t('page.one_key_mod.import_dir_placeholder')" clearable />
-      </t-form-item>
+      <template v-else>
+        <t-form-item :label="t('page.one_key_mod.panel_preset_label')">
+          <t-select
+            v-model="selectedPreset"
+            :placeholder="t('page.one_key_mod.panel_preset_placeholder')"
+            style="width: 260px"
+            clearable
+            @change="onPresetChange"
+          >
+            <t-option
+              v-for="item in dirPresets"
+              :key="item.key"
+              :value="item.key"
+              :label="item.exists ? `${item.name} (${t('page.one_key_mod.panel_preset_detected')})` : item.name"
+            />
+          </t-select>
+        </t-form-item>
+        <t-form-item :label="t('page.one_key_mod.import_dir')">
+          <t-input v-model="scanPath" style="width: 480px" :placeholder="t('page.one_key_mod.import_dir_placeholder')" clearable />
+        </t-form-item>
+      </template>
 
       <t-form-item>
         <t-button theme="primary" :loading="parsing" @click="handleParse">{{ t('page.one_key_mod.import_btn_parse') }}</t-button>
@@ -126,7 +144,7 @@ import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { MessagePlugin } from 'tdesign-vue-next';
 
-import { wafParseNginxApi } from '@/apis/onekeymod';
+import { wafOneKeyModPresetsApi, wafParseNginxApi } from '@/apis/onekeymod';
 import { addHost } from '@/apis/host';
 import { sslConfigListApi } from '@/apis/sslconfig';
 
@@ -137,7 +155,9 @@ let ridSeq = 0;
 
 const source = ref('text');
 const content = ref('');
-const scanPath = ref('/www/server/panel/vhost/nginx');
+const scanPath = ref('');
+const selectedPreset = ref('');
+const dirPresets = ref<Record<string, any>[]>([]);
 const parsing = ref(false);
 const adding = ref(false);
 const added = ref(false);
@@ -173,7 +193,45 @@ const indeterminate = computed(() => selectedCount.value > 0 && selectedCount.va
 
 onMounted(() => {
   loadSslList();
+  loadPresets();
 });
+
+function loadPresets() {
+  wafOneKeyModPresetsApi()
+    .then((res) => {
+      if (res.code === 0 && Array.isArray(res.data)) {
+        dirPresets.value = res.data;
+        const detected = dirPresets.value.find((item) => item.exists);
+        if (detected) {
+          selectedPreset.value = detected.key;
+          scanPath.value = detected.path;
+        }
+      }
+    })
+    .catch((e: Error) => console.log(e));
+}
+
+function onPresetChange(val: any) {
+  const hit = dirPresets.value.find((item) => item.key === val);
+  if (hit) {
+    scanPath.value = hit.path;
+  }
+}
+
+function resolveRemoteSystem(): string {
+  if (source.value !== 'scan') {
+    return '默认';
+  }
+  const path = (scanPath.value || '').replace(/\\/g, '/');
+  if (path.includes('/xp/panel/vhost')) {
+    return '小皮面板';
+  }
+  if (path.includes('/server/panel/vhost')) {
+    return '宝塔面板';
+  }
+  const hit = dirPresets.value.find((item) => item.key === selectedPreset.value);
+  return hit?.remote_system || '默认';
+}
 
 function loadSslList() {
   sslConfigListApi({ pageSize: 10000, remarks: '', code: '' })
@@ -278,7 +336,7 @@ function buildPayload(row: Record<string, any>) {
     host,
     port: Number(row.public_port),
     ssl,
-    remote_system: '宝塔',
+    remote_system: resolveRemoteSystem(),
     remote_host: (ssl ? 'https://' : 'http://') + host,
     remote_ip: row.remote_ip || '127.0.0.1',
     remote_port: Number(row.remote_port),
