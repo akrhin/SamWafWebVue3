@@ -99,9 +99,41 @@
             </t-col>
             <t-col :span="6">
               <t-form-item label="同类安全事件折叠" name="log_fold_per_minute">
-                <t-input-number v-model="logConfig.log_fold_per_minute" style="width: 100%" :min="0" />
-                <div class="log-config-hint">
-                  同一「站点+IP+规则」每分钟最多落库的完整明细条数（0=不折叠，默认0；攻击高发时可设5）。超出的不落明细但计数、封禁与文件/Kafka 出口照常
+                <div style="display: flex; gap: 8px; width: 100%; align-items: center">
+                  <t-select v-model="logFoldMode" style="flex: 1" @change="handleLogFoldModeChange">
+                    <t-option value="off" label="关闭（全量入库）" />
+                    <t-option value="auto" label="自动保护（平时全量，洪峰自动削峰）" />
+                    <t-option value="fixed" label="固定每分钟上限" />
+                  </t-select>
+                  <t-input-number
+                    v-if="logFoldMode === 'fixed'"
+                    v-model="logFoldCustomVal"
+                    style="width: 130px"
+                    :min="1"
+                    :max="100000"
+                    @change="handleLogFoldCustomChange"
+                  />
+                </div>
+                <div v-if="logFoldAdvice && logFoldAdvice.auto_active" class="log-config-hint" style="color: #0052d9">
+                  自动保护削峰中：当前上限 {{ logFoldAdvice.auto_active_limit }} 条/分钟，本轮已折叠
+                  {{ logFoldAdvice.auto_folded_count }} 条（平息 10 分钟后自动恢复全量）
+                </div>
+                <div
+                  v-else-if="logFoldAdvice && logFoldAdvice.should_recommend && logFoldAdvice.recommended_k > 0"
+                  class="log-config-hint"
+                  style="color: #ed7b2f"
+                >
+                  检测到高频重复攻击（最高 {{ logFoldAdvice.peak_per_min }} 次/分），推荐
+                  {{ logFoldAdvice.recommended_k }} 条/分（预计省 {{ logFoldAdvice.estimated_saving_pct }}% 明细写入）
+                  <t-link theme="primary" style="margin-left: 6px" @click="applyRecommendedLogFold(logFoldAdvice.recommended_k)">
+                    填入推荐值
+                  </t-link>
+                  <t-link theme="primary" style="margin-left: 6px" @click="applyRecommendedLogFold(-1)">
+                    切换自动保护
+                  </t-link>
+                </div>
+                <div v-else class="log-config-hint">
+                  同一「站点+IP+规则」每分钟最多落库的完整明细条数。超出的不落明细但计数、封禁与文件/Kafka 出口照常
                 </div>
               </t-form-item>
             </t-col>
@@ -691,6 +723,7 @@ import { aiLabelByUuidsApi, aiMarkLabelApi, aiUnmarkLabelApi } from '@/apis/ai';
 import { allhost } from '@/apis/host';
 import IpSourceProbeDialog from '@/pages/waf/host/components/IpSourceProbeDialog.vue';
 import { edit_system_config_api, get_detail_by_item_api } from '@/apis/systemconfig';
+import { wafStatSysinfoapi } from '@/apis/stats';
 import { get_ui_preference_api, save_ui_preference_api } from '@/apis/uipreference';
 import { ConvertStringToUnix, ConvertUnixToDate, NowDate } from '@/utils/date';
 import LogExportDialog from './components/LogExportDialog.vue';
@@ -1152,6 +1185,9 @@ const logConfig = ref<Record<string, any>>({
   access_log_retention_days: '30',
 });
 const logConfigItems = ref<Record<string, any>>({});
+const logFoldMode = ref<'off' | 'auto' | 'fixed'>('off');
+const logFoldCustomVal = ref<number>(10);
+const logFoldAdvice = ref<Record<string, any> | null>(null);
 
 // IP提取配置相关
 const ipExtractDialogVisible = ref(false);
@@ -1966,10 +2002,59 @@ function loadLogConfig() {
 
   Promise.all(promises).then((results) => {
     const failedItems = results.filter((r) => !r.success);
+    syncLogFoldModeFromConfig();
     if (failedItems.length > 0) {
       console.warn('部分配置项加载失败:', failedItems);
     }
   });
+  wafStatSysinfoapi({})
+    .then((res: any) => {
+      if (res && res.code === 0 && res.data && res.data.log_fold_advice) {
+        logFoldAdvice.value = res.data.log_fold_advice;
+      }
+    })
+    .catch(() => {});
+}
+
+function syncLogFoldModeFromConfig() {
+  const v = Number(logConfig.value.log_fold_per_minute || 0);
+  if (v === -1) {
+    logFoldMode.value = 'auto';
+  } else if (v > 0) {
+    logFoldMode.value = 'fixed';
+    logFoldCustomVal.value = v;
+  } else {
+    logFoldMode.value = 'off';
+  }
+}
+
+function handleLogFoldModeChange(mode: any) {
+  if (mode === 'off') {
+    logConfig.value.log_fold_per_minute = '0';
+  } else if (mode === 'auto') {
+    logConfig.value.log_fold_per_minute = '-1';
+  } else {
+    const val = Number(logFoldCustomVal.value) > 0 ? Number(logFoldCustomVal.value) : 10;
+    logFoldCustomVal.value = val;
+    logConfig.value.log_fold_per_minute = String(val);
+  }
+}
+
+function handleLogFoldCustomChange(val: any) {
+  const num = Number(val) > 0 ? Math.floor(Number(val)) : 1;
+  logFoldCustomVal.value = num;
+  logConfig.value.log_fold_per_minute = String(num);
+}
+
+function applyRecommendedLogFold(val: number) {
+  if (val === -1) {
+    logFoldMode.value = 'auto';
+    logConfig.value.log_fold_per_minute = '-1';
+  } else {
+    logFoldMode.value = 'fixed';
+    logFoldCustomVal.value = val;
+    logConfig.value.log_fold_per_minute = String(val);
+  }
 }
 
 // 保存日志配置

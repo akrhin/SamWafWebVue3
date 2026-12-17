@@ -4,6 +4,7 @@ import router from '@/router';
 import i18n from '@/i18n';
 import { watchEffect } from 'vue';
 import { adminTitles } from '@/utils/adminTitles';
+import { cancelPendingReadRequests } from '@/utils/request';
 
 NProgress.configure({ showSpinner: false });
 
@@ -20,7 +21,11 @@ watchEffect(() => {
   }
 });
 
-router.beforeEach((to, _from, next) => {
+router.beforeEach((to, from, next) => {
+  // 跳过首次根路径重定向（from.path === '/'），避免误伤应用初始化阶段拉取的全局参数
+  if (from && from.path && from.path !== '/' && to.path !== from.path) {
+    cancelPendingReadRequests();
+  }
   NProgress.start();
   const token = localStorage.getItem('access_token');
   if (token) {
