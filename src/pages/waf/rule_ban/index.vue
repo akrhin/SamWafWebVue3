@@ -104,12 +104,18 @@ const props = withDefaults(
 // 嵌入统一入口时，点 IP 交给页面级查询弹窗统一处理
 const emit = defineEmits<{ (e: 'ip-lookup', ip: string): void }>();
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const router = useRouter();
 
 const activeTab = ref('ban_list');
-const exampleCode =
-  'rule Rexample "命中即封禁10分钟" salience 10 {\n  when\n    MF.URL.Contains("/wp-admin") == true\n  then\n    RF.Ban(10);\n}';
+const exampleCode = computed(() => {
+  const name = String(locale.value || '').startsWith('ru')
+    ? 'Блокировка на 10 минут при совпадении'
+    : String(locale.value || '').startsWith('en')
+      ? 'Ban for 10 minutes on match'
+      : '命中即封禁10分钟';
+  return `rule Rexample "${name}" salience 10 {\n  when\n    MF.URL.Contains("/wp-admin") == true\n  then\n    RF.Ban(10);\n}`;
+});
 const formData = ref<Record<string, any>>({
   mode: 0,
 });
@@ -156,7 +162,7 @@ function copyExample() {
   const done = () => MessagePlugin.success(t('page.rule_ban.copy_success'));
   const fail = () => MessagePlugin.warning(t('page.rule_ban.copy_failed'));
   if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(exampleCode).then(done).catch(fail);
+    navigator.clipboard.writeText(exampleCode.value).then(done).catch(fail);
   } else {
     fail();
   }

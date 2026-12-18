@@ -253,3 +253,62 @@ html[lang="ru"] .t-alert__message {
     min-width: 0;
   }
 }
+
+@media (max-width: 1023px) {
+  /* Обычные (не inline) формы на узких экранах: подпись сверху, поле на всю ширину */
+  .t-form:not(.t-form-inline) .t-form__item {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .t-form:not(.t-form-inline) .t-form__label {
+    width: auto !important;
+    max-width: 100%;
+    flex: none;
+    margin-bottom: 4px;
+    padding-right: 0;
+    text-align: left !important;
+  }
+
+  .t-form:not(.t-form-inline) .t-form__controls {
+    width: 100%;
+    min-width: 0;
+    margin-left: 0 !important;
+  }
+
+  .t-form:not(.t-form-inline) .form-item-content,
+  .t-form:not(.t-form-inline) .t-input,
+  .t-form:not(.t-form-inline) .t-select,
+  .t-form:not(.t-form-inline) .t-textarea,
+  .t-form:not(.t-form-inline) .t-date-range-picker,
+  .t-form:not(.t-form-inline) .t-range-input,
+  .t-form:not(.t-form-inline) .t-input__wrap {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100%;
+  }
+
+  /* Ссылки действий в alert уходят на следующую строку, а не сжимают текст */
+  .t-alert__message {
+    flex-wrap: wrap;
+    width: 100%;
+  }
+
+  .t-alert__description {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+
+  .t-alert__operation {
+    flex: 1 1 100%;
+    width: 100%;
+    margin-left: 0 !important;
+    margin-top: 6px;
+    white-space: normal !important;
+  }
+
+  .t-alert__operation > span {
+    display: inline-block;
+    margin-right: 12px;
+  }
+}

@@ -154,12 +154,12 @@ function getConnectionData() {
           udp_target_count: item.udp_target_count,
         }));
       } else {
-        MessagePlugin.error(res.msg || '获取连接数据失败');
+        MessagePlugin.error(res.msg || t('page.tunnel.connection_load_failed'));
       }
     })
     .catch((e) => {
       console.error(e);
-      MessagePlugin.error('获取连接数据失败');
+      MessagePlugin.error(t('page.tunnel.connection_load_failed'));
     })
     .finally(() => {
       dataLoading.value = false;

@@ -119,7 +119,7 @@
               </t-col>
               <t-col :span="5">
                 <t-form-item :label="t('page.rule.detail.value')" name="att_val" :label-width="80">
-                  <t-input v-model="condition_item.attr_val" :style="{ width: '200px' }" placeholder="请输入内容" @change="onFormChange" />
+                  <t-input v-model="condition_item.attr_val" :style="{ width: '200px' }" :placeholder="t('common.placeholder_content')" @change="onFormChange" />
                 </t-form-item>
               </t-col>
               <t-col v-if="(condition_item.attr_judge || '').startsWith('system.')" :span="3">
@@ -631,50 +631,50 @@ function buildRuleExamples() {
   });
   return [
     // ===== 命中动作 =====
-    mk({ cat: 'action', action: 'deny', title: '拦截（默认动作，可不写）', desc: '命中规则即阻止请求并返回拦截页。不写任何动作时默认就是拦截。', cond: 'MF.URL.Contains("/wp-admin") == true', then: 'RF.Deny();', effect: '命中的请求被拦截并记入攻击日志' }),
-    mk({ cat: 'action', action: 'ban', title: '封禁（拦截并临时封禁IP）', desc: '命中拦截当前请求，并将客户端 IP 在当前站点临时封禁指定分钟数（正整数）。已有封禁不续期，封禁在「网站防护 → IP封禁」管理。', cond: 'MF.URL.Contains("/wp-admin") == true', then: 'RF.Ban(10);', effect: '该 IP 在此站点 10 分钟内无法再访问' }),
-    mk({ cat: 'action', action: 'allow', title: '放行（后续检测照常）', desc: '命中后不被自定义规则拦截，但 SQLI/XSS/CC 等后续检测仍会执行。', cond: 'RF.IPInCIDR(MF.SRC_IP, "192.168.0.0/16") == true && MF.URL.HasPrefix("/admin") == true', then: 'RF.Allow();', salience: 100, effect: '内网访问后台不被规则拦，但仍受其他防护保护' }),
-    mk({ cat: 'action', action: 'allow', title: '放行并跳过指定检测（CC/AI）', desc: '放行的同时跳过 CC、AI 检测。需在系统配置把"规则编排模式"设为"规则优先"才能跳过 CC 等前置检测。', cond: 'RF.IPEquals(MF.SRC_IP, "10.0.0.5") == true', then: 'RF.Allow("CC", "AI");', salience: 100, effect: '监控探针不触发限流和AI检测' }),
-    mk({ cat: 'action', action: 'allow', title: '完全放行（跳过后续所有检测）', desc: '白名单式直通后端，跳过后面全部检测环节。', cond: 'RF.IPInRanges(MF.SRC_IP, "203.0.113.10-203.0.113.20") == true', then: 'RF.AllowAll();', salience: 200, effect: '可信来源直达后端' }),
-    mk({ cat: 'action', action: 'log', title: '仅记录（灰度观察）', desc: '命中只记日志不拦截，用于新规则上线前观察是否会误伤。', cond: 'MF.USER_AGENT.Contains("python-requests") == true', then: 'RF.Log();', effect: '命中写入日志但请求正常放行，确认无误后再改为拦截' }),
+    mk({ cat: 'action', action: 'deny', title: t('page.rule.example_action_deny_title'), desc: t('page.rule.example_action_deny_desc'), cond: 'MF.URL.Contains("/wp-admin") == true', then: 'RF.Deny();', effect: t('page.rule.example_action_deny_effect') }),
+    mk({ cat: 'action', action: 'ban', title: t('page.rule.example_action_ban_title'), desc: t('page.rule.example_action_ban_desc'), cond: 'MF.URL.Contains("/wp-admin") == true', then: 'RF.Ban(10);', effect: t('page.rule.example_action_ban_effect') }),
+    mk({ cat: 'action', action: 'allow', title: t('page.rule.example_action_allow_title'), desc: t('page.rule.example_action_allow_desc'), cond: 'RF.IPInCIDR(MF.SRC_IP, "192.168.0.0/16") == true && MF.URL.HasPrefix("/admin") == true', then: 'RF.Allow();', salience: 100, effect: t('page.rule.example_action_allow_effect') }),
+    mk({ cat: 'action', action: 'allow', title: t('page.rule.example_action_allow_skip_title'), desc: t('page.rule.example_action_allow_skip_desc'), cond: 'RF.IPEquals(MF.SRC_IP, "10.0.0.5") == true', then: 'RF.Allow("CC", "AI");', salience: 100, effect: t('page.rule.example_action_allow_skip_effect') }),
+    mk({ cat: 'action', action: 'allow', title: t('page.rule.example_action_allow_all_title'), desc: t('page.rule.example_action_allow_all_desc'), cond: 'RF.IPInRanges(MF.SRC_IP, "203.0.113.10-203.0.113.20") == true', then: 'RF.AllowAll();', salience: 200, effect: t('page.rule.example_action_allow_all_effect') }),
+    mk({ cat: 'action', action: 'log', title: t('page.rule.example_action_log_title'), desc: t('page.rule.example_action_log_desc'), cond: 'MF.USER_AGENT.Contains("python-requests") == true', then: 'RF.Log();', effect: t('page.rule.example_action_log_effect') }),
 
     // ===== 实战场景 =====
-    mk({ cat: 'scenario', action: 'deny', title: '拦截海外访问', desc: '只允许中国大陆及内网访客，其余国家/地区一律拦截（已排除内网IP防止误拦）。', cond: 'MF.COUNTRY != "中国" && RF.IsPrivateIP(MF.SRC_IP) == false', then: 'RF.Deny();', effect: '非中国大陆公网来源被拦截，内网正常放行' }),
-    mk({ cat: 'scenario', action: 'deny', title: '拦截扫描器/攻击工具', desc: '通过 User-Agent 识别常见扫描器并拦截。', cond: 'RF.ContainsAnyIgnoreCase(MF.USER_AGENT, "sqlmap", "nikto", "nmap", "masscan", "acunetix") == true', then: 'RF.Deny();', effect: '常见扫描工具被挡在门外' }),
-    mk({ cat: 'scenario', action: 'deny', title: '登录接口暴力破解防护', desc: '5分钟内登录失败超过10次的IP，访问登录接口时拦截。', cond: 'MF.URL.HasPrefix("/login") == true && MF.GetIPFailureCount(5) > 10', then: 'RF.Deny();', effect: '高频失败的IP被封，防撞库/爆破' }),
-    mk({ cat: 'scenario', action: 'deny', title: '拦截危险文件访问', desc: '阻止访问 php/asp/jsp 等动态脚本文件（适合纯静态站）。', cond: 'RF.EndsWithAny(MF.URL, ".php", ".asp", ".jsp", ".aspx") == true', then: 'RF.Deny();', effect: '脚本文件访问被拒' }),
-    mk({ cat: 'scenario', action: 'deny', title: '拦截WordPress后台探测', desc: '挡掉针对 WordPress 常见路径的探测。', cond: 'RF.ContainsAny(MF.URL, "/wp-admin", "/wp-login.php", "/xmlrpc.php") == true', then: 'RF.Deny();', effect: 'WordPress 常见攻击面被保护' }),
-    mk({ cat: 'scenario', action: 'allow', title: '放行健康检查探针', desc: '放行监控探针对健康检查接口的访问，并跳过CC限流。', cond: 'RF.IPEquals(MF.SRC_IP, "10.0.0.5") == true && MF.URL.HasPrefix("/health") == true', then: 'RF.Allow("CC");', salience: 100, effect: '探针不被限流误封' }),
-    mk({ cat: 'scenario', action: 'log', title: '灰度观察可疑UA', desc: '先用仅记录观察一段时间，确认不会误伤真实用户后再改为拦截。', cond: 'RF.ContainsAnyIgnoreCase(MF.USER_AGENT, "curl", "wget", "python") == true', then: 'RF.Log();', effect: '命中只记录，方便评估规则准确度' }),
+    mk({ cat: 'scenario', action: 'deny', title: t('page.rule.example_scenario_overseas_title'), desc: t('page.rule.example_scenario_overseas_desc'), cond: 'MF.COUNTRY != "中国" && RF.IsPrivateIP(MF.SRC_IP) == false', then: 'RF.Deny();', effect: t('page.rule.example_scenario_overseas_effect') }),
+    mk({ cat: 'scenario', action: 'deny', title: t('page.rule.example_scenario_scanner_title'), desc: t('page.rule.example_scenario_scanner_desc'), cond: 'RF.ContainsAnyIgnoreCase(MF.USER_AGENT, "sqlmap", "nikto", "nmap", "masscan", "acunetix") == true', then: 'RF.Deny();', effect: t('page.rule.example_scenario_scanner_effect') }),
+    mk({ cat: 'scenario', action: 'deny', title: t('page.rule.example_scenario_bruteforce_title'), desc: t('page.rule.example_scenario_bruteforce_desc'), cond: 'MF.URL.HasPrefix("/login") == true && MF.GetIPFailureCount(5) > 10', then: 'RF.Deny();', effect: t('page.rule.example_scenario_bruteforce_effect') }),
+    mk({ cat: 'scenario', action: 'deny', title: t('page.rule.example_scenario_dangerous_files_title'), desc: t('page.rule.example_scenario_dangerous_files_desc'), cond: 'RF.EndsWithAny(MF.URL, ".php", ".asp", ".jsp", ".aspx") == true', then: 'RF.Deny();', effect: t('page.rule.example_scenario_dangerous_files_effect') }),
+    mk({ cat: 'scenario', action: 'deny', title: t('page.rule.example_scenario_wordpress_title'), desc: t('page.rule.example_scenario_wordpress_desc'), cond: 'RF.ContainsAny(MF.URL, "/wp-admin", "/wp-login.php", "/xmlrpc.php") == true', then: 'RF.Deny();', effect: t('page.rule.example_scenario_wordpress_effect') }),
+    mk({ cat: 'scenario', action: 'allow', title: t('page.rule.example_scenario_health_probe_title'), desc: t('page.rule.example_scenario_health_probe_desc'), cond: 'RF.IPEquals(MF.SRC_IP, "10.0.0.5") == true && MF.URL.HasPrefix("/health") == true', then: 'RF.Allow("CC");', salience: 100, effect: t('page.rule.example_scenario_health_probe_effect') }),
+    mk({ cat: 'scenario', action: 'log', title: t('page.rule.example_scenario_gray_ua_title'), desc: t('page.rule.example_scenario_gray_ua_desc'), cond: 'RF.ContainsAnyIgnoreCase(MF.USER_AGENT, "curl", "wget", "python") == true', then: 'RF.Log();', effect: t('page.rule.example_scenario_gray_ua_effect') }),
 
     // ===== 组合条件 =====
-    mk({ cat: 'combo', action: 'deny', title: '多条件 AND（&&）', desc: '同时满足多个条件才命中：海外公网访客 且 访问登录接口（已排除内网IP）。', cond: 'MF.COUNTRY != "中国" && RF.IsPrivateIP(MF.SRC_IP) == false && MF.URL.HasPrefix("/login") == true', then: 'RF.Deny();', effect: '仅海外公网访问登录接口时才拦截' }),
-    mk({ cat: 'combo', action: 'deny', title: '多条件 OR（||）', desc: '满足任意一个条件即命中：多个内网段任一。', cond: 'RF.IPInCIDR(MF.SRC_IP, "10.0.0.0/8") == true || RF.IPInCIDR(MF.SRC_IP, "192.168.0.0/16") == true', then: 'RF.Deny();', effect: '任一内网段来源都会命中' }),
-    mk({ cat: 'combo', action: 'deny', title: '复合条件（非安全Bot + 高频失败）', desc: '不是搜索引擎等安全Bot，且短时间大量失败，判定为恶意。', cond: 'RF.Not(MF.IsSafeBot()) == true && MF.GetIPFailureCount(1) > 30', then: 'RF.Deny();', effect: '排除正规爬虫后拦截高频失败来源' }),
-    mk({ cat: 'combo', action: 'allow', title: 'salience 优先级（放行优先于拦截）', desc: '两条规则配合：办公室IP用高 salience 放行，海外访问用低 salience 拦截。命中多条时 salience 高者生效。需分两条规则分别创建。', multi: true, effect: '办公室IP即使来自海外也放行，其余海外访问被拦', code: `rule Roffice "办公室出口IP放行" salience 100 {\n    when\n        RF.IPInRanges(MF.SRC_IP, "203.0.113.10-203.0.113.20") == true\n    then\n        RF.Allow();\n}\n\nrule Roverseas "海外访问拦截" salience 10 {\n    when\n        MF.COUNTRY != "中国" && RF.IsPrivateIP(MF.SRC_IP) == false\n    then\n        RF.Deny();\n}` }),
+    mk({ cat: 'combo', action: 'deny', title: t('page.rule.example_combo_and_title'), desc: t('page.rule.example_combo_and_desc'), cond: 'MF.COUNTRY != "中国" && RF.IsPrivateIP(MF.SRC_IP) == false && MF.URL.HasPrefix("/login") == true', then: 'RF.Deny();', effect: t('page.rule.example_combo_and_effect') }),
+    mk({ cat: 'combo', action: 'deny', title: t('page.rule.example_combo_or_title'), desc: t('page.rule.example_combo_or_desc'), cond: 'RF.IPInCIDR(MF.SRC_IP, "10.0.0.0/8") == true || RF.IPInCIDR(MF.SRC_IP, "192.168.0.0/16") == true', then: 'RF.Deny();', effect: t('page.rule.example_combo_or_effect') }),
+    mk({ cat: 'combo', action: 'deny', title: t('page.rule.example_combo_compound_title'), desc: t('page.rule.example_combo_compound_desc'), cond: 'RF.Not(MF.IsSafeBot()) == true && MF.GetIPFailureCount(1) > 30', then: 'RF.Deny();', effect: t('page.rule.example_combo_compound_effect') }),
+    mk({ cat: 'combo', action: 'allow', title: t('page.rule.example_combo_salience_title'), desc: t('page.rule.example_combo_salience_desc'), multi: true, effect: t('page.rule.example_combo_salience_effect'), code: `rule Roffice "${t('page.rule.example_combo_salience_rule_office')}" salience 100 {\n    when\n        RF.IPInRanges(MF.SRC_IP, "203.0.113.10-203.0.113.20") == true\n    then\n        RF.Allow();\n}\n\nrule Roverseas "${t('page.rule.example_combo_salience_rule_overseas')}" salience 10 {\n    when\n        MF.COUNTRY != "中国" && RF.IsPrivateIP(MF.SRC_IP) == false\n    then\n        RF.Deny();\n}` }),
 
     // ===== 函数大全 =====
-    mk({ cat: 'function', action: 'deny', title: 'IsPrivateIP — 判断是否内网/保留IP', desc: '判断IP是否为私网(10/172.16/192.168)、回环、链路本地或CGNAT地址；做地区拦截时建议配合 == false 排除内网。', cond: 'MF.COUNTRY != "中国" && RF.IsPrivateIP(MF.SRC_IP) == false', then: 'RF.Deny();', effect: '仅拦截海外公网IP，避免误拦内网访问' }),
-    mk({ cat: 'function', action: 'deny', title: 'IPInRange — IP区间判断', desc: '判断IP是否落在起止区间内。', cond: 'RF.IPInRange(MF.SRC_IP, "172.16.0.0", "172.20.255.254") == true', then: 'RF.Deny();' }),
-    mk({ cat: 'function', action: 'deny', title: 'IPInRanges — 多区间/CIDR（类似SQL IN）', desc: '一次判断多个区间或CIDR，任一命中即真。', cond: 'RF.IPInRanges(MF.SRC_IP, "172.16.0.0-172.20.255.254", "10.0.0.0/8") == true', then: 'RF.Deny();' }),
-    mk({ cat: 'function', action: 'deny', title: 'IPInCIDR — CIDR网段判断', desc: '判断IP是否在CIDR网段内。', cond: 'RF.IPInCIDR(MF.SRC_IP, "192.168.1.0/24") == true', then: 'RF.Deny();' }),
-    mk({ cat: 'function', action: 'deny', title: 'IPEquals — IP精确相等', desc: '标准化比较两个IP是否相等（支持IPv4/IPv6）。', cond: 'RF.IPEquals(MF.SRC_IP, "1.2.3.4") == true', then: 'RF.Deny();' }),
-    mk({ cat: 'function', action: 'deny', title: 'In / InIgnoreCase — 值在列表中', desc: '判断值是否等于列表中任意一个（IgnoreCase 忽略大小写）。', cond: 'RF.In(MF.METHOD, "PUT", "DELETE", "TRACE") == true', then: 'RF.Deny();' }),
-    mk({ cat: 'function', action: 'deny', title: 'ContainsAny — 包含任意子串', desc: '字符串是否包含列表中任意一个子串。', cond: 'RF.ContainsAny(MF.URL, "../", "%2e%2e", "..;/") == true', then: 'RF.Deny();' }),
-    mk({ cat: 'function', action: 'deny', title: 'ContainsAnyIgnoreCase — 包含任意（忽略大小写）', desc: '忽略大小写地判断是否包含任意子串。', cond: 'RF.ContainsAnyIgnoreCase(MF.USER_AGENT, "bot", "spider", "crawler") == true', then: 'RF.Deny();' }),
-    mk({ cat: 'function', action: 'deny', title: 'ContainsAll — 同时包含全部', desc: '字符串是否同时包含列表中全部子串。', cond: 'RF.ContainsAll(MF.URL, "/admin", ".php") == true', then: 'RF.Deny();' }),
-    mk({ cat: 'function', action: 'deny', title: 'StartsWithAny — 以任意前缀开头', desc: '字符串是否以列表中任意一个前缀开头。', cond: 'RF.StartsWithAny(MF.URL, "/admin", "/manage", "/api/internal") == true', then: 'RF.Deny();' }),
-    mk({ cat: 'function', action: 'deny', title: 'EndsWithAny — 以任意后缀结尾', desc: '字符串是否以列表中任意一个后缀结尾。', cond: 'RF.EndsWithAny(MF.URL, ".php", ".asp", ".jsp") == true', then: 'RF.Deny();' }),
-    mk({ cat: 'function', action: 'deny', title: 'IntInRange / IntIn — 数值判断', desc: 'IntInRange 判断整数是否在区间内；IntIn 判断是否等于列表中任意一个。', cond: 'RF.IntInRange(MF.PORT, 8000, 9000) == true', then: 'RF.Deny();' }),
-    mk({ cat: 'function', action: 'deny', title: 'Not / IsEmpty / IsNotEmpty — 逻辑辅助', desc: 'Not 取反；IsEmpty / IsNotEmpty 判断字符串是否为空。', cond: 'RF.IsEmpty(MF.USER_AGENT) == true', then: 'RF.Deny();', effect: '例如拦截没有 User-Agent 的请求' }),
-    mk({ cat: 'function', action: 'deny', title: 'LengthBetween — 长度区间', desc: '判断字符串长度是否在指定范围内。', cond: 'RF.LengthBetween(MF.URL, 512, 99999) == true', then: 'RF.Deny();', effect: '例如拦截超长URL' }),
-    mk({ cat: 'function', action: 'deny', title: 'GetHeaderValue — 取请求头', desc: '取指定请求头的值再做判断。', cond: 'MF.GetHeaderValue("X-Forwarded-For").Contains("127.0.0.1") == true', then: 'RF.Deny();' }),
-    mk({ cat: 'function', action: 'deny', title: 'GetIPFailureCount — 近N分钟失败次数', desc: '取该IP最近N分钟内的失败次数。', cond: 'MF.GetIPFailureCount(5) > 10', then: 'RF.Deny();' }),
-    mk({ cat: 'function', action: 'allow', title: 'IsSafeBot — 是否安全爬虫', desc: '识别搜索引擎等正规爬虫，可放行避免误伤SEO。', cond: 'MF.IsSafeBot() == true', then: 'RF.Allow();', salience: 100, effect: '放行 Google/Bing 等正规爬虫' }),
+    mk({ cat: 'function', action: 'deny', title: t('page.rule.example_function_is_private_ip_title'), desc: t('page.rule.example_function_is_private_ip_desc'), cond: 'MF.COUNTRY != "中国" && RF.IsPrivateIP(MF.SRC_IP) == false', then: 'RF.Deny();', effect: t('page.rule.example_function_is_private_ip_effect') }),
+    mk({ cat: 'function', action: 'deny', title: t('page.rule.example_function_ip_in_range_title'), desc: t('page.rule.example_function_ip_in_range_desc'), cond: 'RF.IPInRange(MF.SRC_IP, "172.16.0.0", "172.20.255.254") == true', then: 'RF.Deny();' }),
+    mk({ cat: 'function', action: 'deny', title: t('page.rule.example_function_ip_in_ranges_title'), desc: t('page.rule.example_function_ip_in_ranges_desc'), cond: 'RF.IPInRanges(MF.SRC_IP, "172.16.0.0-172.20.255.254", "10.0.0.0/8") == true', then: 'RF.Deny();' }),
+    mk({ cat: 'function', action: 'deny', title: t('page.rule.example_function_ip_in_cidr_title'), desc: t('page.rule.example_function_ip_in_cidr_desc'), cond: 'RF.IPInCIDR(MF.SRC_IP, "192.168.1.0/24") == true', then: 'RF.Deny();' }),
+    mk({ cat: 'function', action: 'deny', title: t('page.rule.example_function_ip_equals_title'), desc: t('page.rule.example_function_ip_equals_desc'), cond: 'RF.IPEquals(MF.SRC_IP, "1.2.3.4") == true', then: 'RF.Deny();' }),
+    mk({ cat: 'function', action: 'deny', title: t('page.rule.example_function_in_list_title'), desc: t('page.rule.example_function_in_list_desc'), cond: 'RF.In(MF.METHOD, "PUT", "DELETE", "TRACE") == true', then: 'RF.Deny();' }),
+    mk({ cat: 'function', action: 'deny', title: t('page.rule.example_function_contains_any_title'), desc: t('page.rule.example_function_contains_any_desc'), cond: 'RF.ContainsAny(MF.URL, "../", "%2e%2e", "..;/") == true', then: 'RF.Deny();' }),
+    mk({ cat: 'function', action: 'deny', title: t('page.rule.example_function_contains_any_ignore_case_title'), desc: t('page.rule.example_function_contains_any_ignore_case_desc'), cond: 'RF.ContainsAnyIgnoreCase(MF.USER_AGENT, "bot", "spider", "crawler") == true', then: 'RF.Deny();' }),
+    mk({ cat: 'function', action: 'deny', title: t('page.rule.example_function_contains_all_title'), desc: t('page.rule.example_function_contains_all_desc'), cond: 'RF.ContainsAll(MF.URL, "/admin", ".php") == true', then: 'RF.Deny();' }),
+    mk({ cat: 'function', action: 'deny', title: t('page.rule.example_function_starts_with_any_title'), desc: t('page.rule.example_function_starts_with_any_desc'), cond: 'RF.StartsWithAny(MF.URL, "/admin", "/manage", "/api/internal") == true', then: 'RF.Deny();' }),
+    mk({ cat: 'function', action: 'deny', title: t('page.rule.example_function_ends_with_any_title'), desc: t('page.rule.example_function_ends_with_any_desc'), cond: 'RF.EndsWithAny(MF.URL, ".php", ".asp", ".jsp") == true', then: 'RF.Deny();' }),
+    mk({ cat: 'function', action: 'deny', title: t('page.rule.example_function_int_in_range_title'), desc: t('page.rule.example_function_int_in_range_desc'), cond: 'RF.IntInRange(MF.PORT, 8000, 9000) == true', then: 'RF.Deny();' }),
+    mk({ cat: 'function', action: 'deny', title: t('page.rule.example_function_logic_helpers_title'), desc: t('page.rule.example_function_logic_helpers_desc'), cond: 'RF.IsEmpty(MF.USER_AGENT) == true', then: 'RF.Deny();', effect: t('page.rule.example_function_logic_helpers_effect') }),
+    mk({ cat: 'function', action: 'deny', title: t('page.rule.example_function_length_between_title'), desc: t('page.rule.example_function_length_between_desc'), cond: 'RF.LengthBetween(MF.URL, 512, 99999) == true', then: 'RF.Deny();', effect: t('page.rule.example_function_length_between_effect') }),
+    mk({ cat: 'function', action: 'deny', title: t('page.rule.example_function_get_header_value_title'), desc: t('page.rule.example_function_get_header_value_desc'), cond: 'MF.GetHeaderValue("X-Forwarded-For").Contains("127.0.0.1") == true', then: 'RF.Deny();' }),
+    mk({ cat: 'function', action: 'deny', title: t('page.rule.example_function_get_ip_failure_count_title'), desc: t('page.rule.example_function_get_ip_failure_count_desc'), cond: 'MF.GetIPFailureCount(5) > 10', then: 'RF.Deny();' }),
+    mk({ cat: 'function', action: 'allow', title: t('page.rule.example_function_is_safe_bot_title'), desc: t('page.rule.example_function_is_safe_bot_desc'), cond: 'MF.IsSafeBot() == true', then: 'RF.Allow();', salience: 100, effect: t('page.rule.example_function_is_safe_bot_effect') }),
   ];
 }
 
-const ruleExamples = ref(buildRuleExamples());
+const ruleExamples = computed(() => buildRuleExamples());
 const filteredExamples = computed(() => ruleExamples.value.filter((e) => e.cat === exampleCategory.value));
 
 // UI 编排模式：拦截/封禁规则含 COUNTRY != 且未排除内网时给出提醒
@@ -814,7 +814,7 @@ const onSubmit: FormProps['onSubmit'] = ({ firstError }) => {
           resetFormData();
           router.push({ path: '/waf-host/wafrule' });
         } else {
-          MessagePlugin.warning((res && res.msg) || '操作失败');
+          MessagePlugin.warning((res && res.msg) || t('page.rule.detail.operation_fail'));
         }
       })
       .catch((e: Error) => console.log(e));
@@ -833,7 +833,7 @@ const onSubmit: FormProps['onSubmit'] = ({ firstError }) => {
           resetFormData();
           router.push({ path: '/waf-host/wafrule' });
         } else {
-          MessagePlugin.warning((res && res.msg) || '操作失败');
+          MessagePlugin.warning((res && res.msg) || t('page.rule.detail.operation_fail'));
         }
       })
       .catch((e: Error) => console.log(e));
@@ -1033,11 +1033,11 @@ async function fetchRulePreview() {
     if (res.code === 0) {
       rulePreviewContent.value = res.data && res.data.rule_content ? res.data.rule_content : '';
     } else {
-      MessagePlugin.warning(res.msg || '预览格式化失败');
+      MessagePlugin.warning(res.msg || t('page.rule.detail.preview_format_fail'));
     }
   } catch (e) {
     console.log(e);
-    MessagePlugin.error('预览请求异常');
+    MessagePlugin.error(t('page.rule.detail.preview_request_error'));
   }
 }
 
@@ -1224,13 +1224,13 @@ async function onConfirmTest() {
         parsed_province: res.data.parsed_province || '',
         parsed_city: res.data.parsed_city || '',
       };
-      MessagePlugin.success('测试完成');
+      MessagePlugin.success(t('page.rule.detail.test_complete'));
     } else {
-      MessagePlugin.warning(res.msg || '测试失败');
+      MessagePlugin.warning(res.msg || t('page.rule.detail.test_error'));
     }
   } catch (e) {
     console.log(e);
-    MessagePlugin.error('测试请求异常');
+    MessagePlugin.error(t('page.rule.detail.test_request_error'));
   }
 }
 

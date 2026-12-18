@@ -97,11 +97,11 @@ const action_options = computed(() => [
   { label: t('common.defense_status.forbid'), value: '禁止' },
 ]);
 
-const presets = {
-  最近7天: [new Date(+new Date() - 86400000 * 6), new Date()],
-  最近3天: [new Date(+new Date() - 86400000 * 2), new Date()],
-  今天: [new Date(), new Date()],
-};
+const presets = computed(() => ({
+  [t('page.overview.preset_last_7_days')]: [new Date(+new Date() - 86400000 * 6), new Date()],
+  [t('page.overview.preset_last_3_days')]: [new Date(+new Date() - 86400000 * 2), new Date()],
+  [t('page.overview.preset_today')]: [new Date(), new Date()],
+}));
 const range1 = ref<string[]>([LAST_7_DAYS[0], LAST_7_DAYS[1]]);
 
 let map: echarts.ECharts | null = null;

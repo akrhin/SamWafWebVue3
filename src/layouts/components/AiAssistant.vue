@@ -369,7 +369,7 @@ function askQuestion(q: string) {
         // 用户主动中止：保留已输出内容，标记为已停止
         if (answer) {
           answer.loading = false;
-          if (!answer.content) answer.content = '_(已中止)_';
+          if (!answer.content) answer.content = t('page.ai.assistant_aborted');
           goChatBottom();
         }
       } else {

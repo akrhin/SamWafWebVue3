@@ -740,7 +740,7 @@ const onSubmit: FormProps['onSubmit'] = ({ firstError }) => {
   }
   response_header_list.value = response_header_list.value.filter((header) => header.name.trim() !== '');
   if (response_header_list.value.length <= 0) {
-    MessagePlugin.warning('Header没有填写');
+    MessagePlugin.warning(t('page.blocking_page.header_required'));
     return;
   }
   formData.value.response_header = JSON.stringify(response_header_list.value);
@@ -768,7 +768,7 @@ const onSubmitEdit: FormProps['onSubmit'] = ({ firstError }) => {
   }
   response_header_list.value = response_header_list.value.filter((header) => header.name.trim() !== '');
   if (response_header_list.value.length <= 0) {
-    MessagePlugin.warning('Header没有填写');
+    MessagePlugin.warning(t('page.blocking_page.header_required'));
     return;
   }
   formEditData.value.response_header = JSON.stringify(response_header_list.value);

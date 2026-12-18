@@ -550,7 +550,7 @@ const ipExtractDialogVisible = ref(false);
 const ipExtractFormData = ref<Record<string, any>>({
   item: 'gwaf_proxy_header',
   value: '',
-  remarks: '获取访客IP头信息（按照顺序）',
+  remarks: t('page.visit_log.detail.ip_header_remarks'),
 });
 const ipExtractRules: FormProps['rules'] = {
   item: [{ required: true, message: t('page.systemconfig.label_configuration_item'), type: 'error' }],
@@ -845,7 +845,7 @@ const onSubmitIPExtract: FormProps['onSubmit'] = ({ validateResult }) => {
 // 快捷选择IP头信息
 function selectIPHeader(headerValue: string) {
   ipExtractFormData.value.value = headerValue;
-  MessagePlugin.success(`已选择: ${headerValue}`);
+  MessagePlugin.success(t('page.visit_log.detail.selected_msg', { value: headerValue }));
 }
 
 // 打开视频教程
@@ -961,7 +961,7 @@ function handleAddipblock(ip: string) {
       wafIPBlockAddApi({
         host_code: detail_data.value.host_code,
         ip,
-        remarks: '手工增加',
+        remarks: t('page.visit_log.detail.manual_add_remarks'),
       })
         .then((res) => {
           if (res.code === 0) {

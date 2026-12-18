@@ -294,7 +294,7 @@ function handleRunAllCleanup() {
           loadStatsStatus();
           startPolling();
         } else {
-          MessagePlugin.warning((res && res.msg) || '操作失败');
+          MessagePlugin.warning((res && res.msg) || t('page.data_retention.operation_failed'));
         }
       });
     },
@@ -323,7 +323,7 @@ function handleCleanTableNow(row: Record<string, any>) {
           loadStatsStatus();
           startPolling();
         } else {
-          MessagePlugin.warning((res && res.msg) || '操作失败');
+          MessagePlugin.warning((res && res.msg) || t('page.data_retention.operation_failed'));
         }
       });
     },
@@ -345,7 +345,7 @@ function handleVacuumStats() {
           loadStatsStatus();
           startPolling();
         } else {
-          MessagePlugin.warning((res && res.msg) || '操作失败');
+          MessagePlugin.warning((res && res.msg) || t('page.data_retention.operation_failed'));
         }
       });
     },

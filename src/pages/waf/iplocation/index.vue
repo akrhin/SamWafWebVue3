@@ -29,7 +29,7 @@
               />
               <template #content>
                 <div style="font-size: 12px">
-                  <div style="color: var(--td-text-color-secondary); margin-bottom: 6px">点击下方 IP 自动填入</div>
+                  <div style="color: var(--td-text-color-secondary); margin-bottom: 6px">{{ t('page.iplocation.auto_fill_tip') }}</div>
                   <div style="margin-bottom: 4px">
                     <span style="color: var(--td-text-color-secondary); margin-right: 6px">Google IPv4:</span>
                     <t-link theme="primary" @click="testIP = '8.8.8.8'">8.8.8.8</t-link>
@@ -49,9 +49,9 @@
         <div v-if="testResult" class="test-result-box">
           <div class="result-meta-row">
             <t-tag theme="primary" variant="light" size="small">{{ testResult.ip_type || '-' }}</t-tag>
-            <t-tag theme="success" variant="light" size="small">数据源：{{ testResult.used_source || '-' }}</t-tag>
+            <t-tag theme="success" variant="light" size="small">{{ t('page.iplocation.used_source') }}{{ testResult.used_source || '-' }}</t-tag>
             <t-tag v-if="testResult.used_source === 'ip2region' && testResult.used_format" theme="default" variant="light" size="small"
-              >格式：{{ testResult.used_format }}</t-tag
+              >{{ t('page.iplocation.used_format') }}{{ testResult.used_format }}</t-tag
             >
           </div>
           <span class="result-item"><strong>{{ t('page.iplocation.country') }}：</strong>{{ testResult.country || '-' }}</span>
@@ -480,7 +480,7 @@ const progress = ref<Record<string, any>>({
 });
 let progressTimer: ReturnType<typeof setInterval> | null = null;
 // 还没「检查更新」拿到服务端真实路径前的占位
-const dataDirFallback = '<SamWaf 程序目录>/data';
+const dataDirFallback = computed(() => t('page.iplocation.data_dir_fallback'));
 
 const helpVisible = ref(false);
 const helpFormatId = ref('');
@@ -828,10 +828,10 @@ function handleSaveConfig() {
     if (!v4Ok) missing.push('IPv4');
     if (!v6Ok) missing.push('IPv6');
     const dialog = DialogPlugin.confirm({
-      header: '数据库文件不存在',
-      body: `${missing.join('、')} 所选来源的数据库文件尚未上传，保存后将无法正常查询。是否仍要保存？`,
-      confirmBtn: '仍要保存',
-      cancelBtn: '取消',
+      header: t('page.iplocation.db_file_missing'),
+      body: t('page.iplocation.db_file_missing_body', { sources: missing.join(', ') }),
+      confirmBtn: t('page.iplocation.still_save'),
+      cancelBtn: t('common.cancel'),
       onConfirm: () => {
         dialog.destroy();
         doSaveConfig();
@@ -997,7 +997,7 @@ function copyText(text: string) {
 }
 
 function copyDataDir() {
-  copyText(upgradeInfo.value.data_dir || dataDirFallback);
+  copyText(upgradeInfo.value.data_dir || dataDirFallback.value);
 }
 
 // 状态机 → 界面文案

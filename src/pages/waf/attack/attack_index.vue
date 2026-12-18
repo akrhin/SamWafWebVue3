@@ -347,7 +347,7 @@ function openIpLookup(ip: string) {
   ipLookupRef.value?.open(ip);
 }
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 
 const dataLoading = ref(false);
 const data = ref<Record<string, any>[]>([]);
@@ -431,12 +431,19 @@ const batchDeleteProgress = ref(0);
 
 const attackTagsForBatch = computed(() => batchTagOptions.value.filter((item) => item.value !== ''));
 
-// 大数字用万/亿，否则计数比规则名还长
+// 大数字使用当前语言的紧凑格式，避免中文单位出现在其他语言界面
 function formatCount(n: number) {
   const v = Number(n || 0);
-  if (v >= 100000000) return `${(v / 100000000).toFixed(1)}亿`;
-  if (v >= 10000) return `${(v / 10000).toFixed(1)}万`;
-  return String(v);
+  if (!Number.isFinite(v)) return String(n ?? '');
+  if (Math.abs(v) < 10000) return String(v);
+  try {
+    return new Intl.NumberFormat(String(locale.value).replace('_', '-'), {
+      notation: 'compact',
+      maximumFractionDigits: 1,
+    }).format(v);
+  } catch {
+    return String(v);
+  }
 }
 
 // 冒号前缀优先，无冒号的按关键词兜底，保证新规则名也能自动落位
@@ -581,7 +588,7 @@ function getIpTags() {
   allattacktaglist({}).then((res) => {
     // 后端出错时 data 可能是对象/字符串而非数组，需兜底成数组，避免 unshift 报错触发前端异常弹窗
     attackTags.value = Array.isArray(res.data) ? res.data : [];
-    attackTags.value.unshift({ label: '所有规则', value: '' });
+    attackTags.value.unshift({ label: t('page.attack_log.all_rules'), value: '' });
   });
 }
 

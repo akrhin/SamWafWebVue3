@@ -88,11 +88,11 @@ function loadData() {
         pagination.current = 1;
         updatePage();
       } else {
-        MessagePlugin.warning(res.msg || '加载失败');
+        MessagePlugin.warning(res.msg || t('page.owasp.change_log.load_failed'));
       }
     })
     .catch(() => {
-      MessagePlugin.error('请求失败');
+      MessagePlugin.error(t('page.owasp.change_log.request_failed'));
     })
     .finally(() => {
       loading.value = false;

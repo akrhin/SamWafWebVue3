@@ -15,7 +15,7 @@
       <template #changes="{ row }">
         <template v-if="parseChanges(row.changes).length > 0">
           <div v-for="(c, i) in parseChanges(row.changes)" :key="i" style="font-size: 12px; line-height: 1.6">
-            <span style="color: #666">{{ c.label }}：</span>
+            <span style="color: #666">{{ c.label }}: </span>
             <span v-if="c.old" style="text-decoration: line-through; color: #999; margin-right: 4px">{{ truncate(c.old) }}</span>
             <span style="color: #0052d9">{{ truncate(c.new || c.old) }}</span>
           </div>
@@ -28,9 +28,12 @@
 
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import type { PageInfo, TableProps } from 'tdesign-vue-next';
 
 import { wafAppChangeLogsApi } from '@/apis/application';
+
+const { t } = useI18n();
 
 const props = defineProps({
   appCode: { type: String, default: '' },
@@ -41,11 +44,11 @@ const list = ref<Record<string, any>[]>([]);
 const pagination = reactive({ total: 0, pageSize: 10, current: 1 });
 
 const columns = computed<TableProps['columns']>(() => [
-  { colKey: 'create_time', title: '时间', width: 160 },
-  { colKey: 'op_type', title: '操作', width: 70 },
-  { colKey: 'operator', title: '操作者', width: 100 },
+  { colKey: 'create_time', title: t('page.application.change_log_time'), width: 160 },
+  { colKey: 'op_type', title: t('page.application.change_log_operation'), width: 70 },
+  { colKey: 'operator', title: t('page.application.change_log_operator'), width: 100 },
   { colKey: 'operator_ip', title: 'IP', width: 130 },
-  { colKey: 'changes', title: '变更内容' },
+  { colKey: 'changes', title: t('page.application.change_log_changes') },
 ]);
 
 watch(

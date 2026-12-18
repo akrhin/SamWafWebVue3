@@ -53,11 +53,11 @@ const { t } = useI18n();
 
 const hostOptions = ref<{ label: string; value: string; pre_host?: string }[]>([]);
 const range1 = ref<string[]>([NowDate, NowDate]);
-const presets = {
-  最近7天: [new Date(+new Date() - 86400000 * 6), new Date()],
-  最近3天: [new Date(+new Date() - 86400000 * 2), new Date()],
-  今天: [new Date(), new Date()],
-};
+const presets = computed(() => ({
+  [t('page.overview.preset_last_7_days')]: [new Date(+new Date() - 86400000 * 6), new Date()],
+  [t('page.overview.preset_last_3_days')]: [new Date(+new Date() - 86400000 * 2), new Date()],
+  [t('page.overview.preset_today')]: [new Date(), new Date()],
+}));
 let pieContainer: HTMLElement | null = null; // 饼图容器
 let pieChart: echarts.ECharts | null = null;
 const selectedHost = ref('');
@@ -101,13 +101,13 @@ function loadHostList() {
             selectedHost.value = hostOptions.value[0].pre_host || '';
           }
         } else {
-          MessagePlugin.error(res.msg || '获取主机列表失败');
+          MessagePlugin.error(res.msg || t('page.analysis.analysis_spider.host_list_failed'));
         }
         resolve();
       })
       .catch((e: Error) => {
         console.log(e);
-        MessagePlugin.error(`获取主机列表失败：${e.message}`);
+        MessagePlugin.error(t('page.analysis.analysis_spider.host_list_failed_msg', { msg: e.message }));
         reject(e);
       });
   });
@@ -138,12 +138,12 @@ function fetchData() {
         // 数据更新后重新渲染图表
         showEcarts();
       } else {
-        MessagePlugin.warning('没有数据');
+        MessagePlugin.warning(t('page.analysis.analysis_spider.no_data'));
       }
     })
     .catch((e: Error) => {
       console.log(e);
-      MessagePlugin.error('获取数据失败');
+      MessagePlugin.error(t('page.analysis.analysis_spider.data_failed'));
     });
 }
 
@@ -154,7 +154,7 @@ function showEcarts() {
   }
   pieChart.setOption({
     title: {
-      text: '各爬虫访问占比',
+      text: t('page.analysis.analysis_spider.chart_title'),
       left: 'center',
     },
     tooltip: {
@@ -167,7 +167,7 @@ function showEcarts() {
     },
     series: [
       {
-        name: '访问来源',
+        name: t('page.analysis.analysis_spider.chart_source'),
         type: 'pie',
         radius: '50%',
         data: spiderPieData.value,

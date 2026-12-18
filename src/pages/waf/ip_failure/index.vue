@@ -113,12 +113,18 @@ const props = withDefaults(
 // 嵌入统一入口时，点 IP 交给页面级查询弹窗统一处理
 const emit = defineEmits<{ (e: 'ip-lookup', ip: string): void }>();
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const router = useRouter();
 
 const activeTab = ref('ban_list');
-const exampleCode =
-  'rule R80798f795d7947419ba6f593708b4013 "5分钟内失败超过10次，封禁10分钟" salience 10 {\n  when\n    MF.GetIPFailureCount(5) > 10\n  then\n    RF.Ban(10);\n}';
+const exampleCode = computed(() => {
+  const name = String(locale.value || '').startsWith('ru')
+    ? 'Блокировка на 10 минут после 10 ошибок за 5 минут'
+    : String(locale.value || '').startsWith('en')
+      ? 'Ban for 10 minutes after 10 failures in 5 minutes'
+      : '5分钟内失败超过10次，封禁10分钟';
+  return `rule R80798f795d7947419ba6f593708b4013 "${name}" salience 10 {\n  when\n    MF.GetIPFailureCount(5) > 10\n  then\n    RF.Ban(10);\n}`;
+});
 const formData = ref<Record<string, any>>({
   enabled: 0,
   status_codes: '',
@@ -172,7 +178,7 @@ function copyExample() {
   const done = () => MessagePlugin.success(t('page.ip_failure.copy_success'));
   const fail = () => MessagePlugin.warning(t('page.ip_failure.copy_failed'));
   if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(exampleCode).then(done).catch(fail);
+    navigator.clipboard.writeText(exampleCode.value).then(done).catch(fail);
   } else {
     fail();
   }

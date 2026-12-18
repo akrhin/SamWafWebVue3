@@ -422,7 +422,7 @@
           {{ t('common.edit') }}
           <span v-if="editHostLabel" class="dialog-header-host">{{ editHostLabel }}</span>
           <div v-if="formEditData.code" class="dialog-header-code">
-            <span>Host Code: {{ formEditData.code }}</span>
+            <span>{{ t('page.host.host_code_label') }}: {{ formEditData.code }}</span>
             <t-button size="small" variant="text" :title="t('common.copy')" :aria-label="t('common.copy')" @click="copyHostCode">
               <file-copy-icon style="font-size: 14px; margin-right: 0" />
             </t-button>
@@ -2073,7 +2073,7 @@ function isStaticSiteEnabled(row: Record<string, any>) {
 }
 
 function handleFail({ file }: { file: any }) {
-  MessagePlugin.error(`文件 ${file.name} 上传失败`);
+  MessagePlugin.error(t('page.host.upload_file_failed', { name: file.name }));
 }
 
 function beforeUpload() {
@@ -2085,9 +2085,9 @@ function beforeUpload() {
 
 function onUploadSuccess(context: any) {
   const respData = JSON.parse(decryptIncoming(context.response.data));
-  let lastMsg = `成功数量 :${respData.SuccessInt}`;
+  let lastMsg = t('page.host.import_summary_success', { count: respData.SuccessInt });
   if (respData.FailInt > 0) {
-    lastMsg += `失败数量 :${respData.FailInt} 错误原因:${respData.Msg}`;
+    lastMsg += t('page.host.import_summary_failure', { count: respData.FailInt, reason: respData.Msg });
   }
   tips.value = lastMsg;
   getList();
@@ -2300,12 +2300,12 @@ async function copyConfigToHost(sourceHost: string, targetHost: string, modules:
     modules,
   });
   if (response.code !== 0) {
-    throw new Error(response.msg || '复制失败');
+    throw new Error(response.msg || t('page.host.batch_copy.copy_failed'));
   }
 }
 
 function getHostDisplayName(hostCode: string) {
-  return host_dic.value[hostCode] || '无';
+  return host_dic.value[hostCode] || t('page.host.host_display_none');
 }
 
 function closeBatchCopyProgress() {

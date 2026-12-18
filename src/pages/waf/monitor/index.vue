@@ -191,13 +191,13 @@ function fetchSystemInfo() {
         statsStore.setSystemMonitor(res.data);
       } else {
         error.value = true;
-        MessagePlugin.error(res.msg || '获取系统监控数据失败');
+        MessagePlugin.error(res.msg || t('page.monitor.load_failed'));
       }
     })
     .catch((e: Error) => {
       console.log(e);
       error.value = true;
-      MessagePlugin.error('获取系统监控数据失败');
+      MessagePlugin.error(t('page.monitor.load_failed'));
     })
     .finally(() => {
       loading.value = false;

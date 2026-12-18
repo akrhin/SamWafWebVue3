@@ -580,7 +580,7 @@ function onConfirmBatchDelete() {
     })
     .catch((e: Error) => {
       console.log(e);
-      MessagePlugin.error('批量删除失败');
+      MessagePlugin.error(t('page.ipblock.batch_delete_failed'));
     });
 }
 
@@ -598,7 +598,7 @@ function onConfirmClearAll() {
     })
     .catch((e: Error) => {
       console.log(e);
-      MessagePlugin.error('清空失败');
+      MessagePlugin.error(t('page.ipblock.clear_failed'));
     });
 }
 

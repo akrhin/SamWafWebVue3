@@ -184,16 +184,16 @@ const missingContentTypeHint = computed(() => {
   return !String(props.rawHeader || '').toLowerCase().includes('content-type:');
 });
 
-const moduleOptions = [
-  { value: 'RCE', label: 'RCE (命令注入)' },
-  { value: 'SQLI', label: 'SQLI (SQL注入)' },
-  { value: 'OWASP', label: 'OWASP (CRS规则集)' },
-  { value: 'XSS', label: 'XSS (跨站脚本)' },
-  { value: 'DIR', label: 'DIR (目录穿越)' },
-  { value: 'SCAN', label: 'SCAN (扫描工具)' },
-  { value: 'SENSITIVE', label: 'SENSITIVE (敏感词)' },
-  { value: 'UPLOAD', label: 'UPLOAD (上传检测)' },
-];
+const moduleOptions = computed(() => [
+  { value: 'RCE', label: t('page.visit_log.detail.quick_skip.module_rce') },
+  { value: 'SQLI', label: t('page.visit_log.detail.quick_skip.module_sqli') },
+  { value: 'OWASP', label: t('page.visit_log.detail.quick_skip.module_owasp') },
+  { value: 'XSS', label: t('page.visit_log.detail.quick_skip.module_xss') },
+  { value: 'DIR', label: t('page.visit_log.detail.quick_skip.module_dir') },
+  { value: 'SCAN', label: t('page.visit_log.detail.quick_skip.module_scan') },
+  { value: 'SENSITIVE', label: t('page.visit_log.detail.quick_skip.module_sensitive') },
+  { value: 'UPLOAD', label: t('page.visit_log.detail.quick_skip.module_upload') },
+]);
 
 const pathError = computed(() => {
   const p = (form.url_path || '').trim();
@@ -212,7 +212,7 @@ const grlPreview = computed(() => {
   const methodCond =
     form.method && form.method !== 'ANY' ? ` && MF.METHOD == "${escapeGrl(form.method)}"` : '';
   const mods = form.modules.map((m) => `"${m}"`).join(', ');
-  const ruleName = escapeGrl(form.rule_name || `定向放行-${form.url_path}`);
+  const ruleName = escapeGrl(form.rule_name || t('page.visit_log.detail.quick_skip.rule_name_default', { path: form.url_path }));
   return `rule ${ruleIdent.value} "${ruleName}" salience 10 {\n    when\n        ${pathCond}${methodCond}\n    then\n        RF.Allow(${mods});\n}`;
 });
 
@@ -249,7 +249,7 @@ function initForm() {
     mods.push('RCE', 'SQLI');
   }
   form.modules = mods;
-  form.rule_name = `定向放行-${mods.join('+')}-${form.url_path}`.slice(0, 100);
+  form.rule_name = t('page.visit_log.detail.quick_skip.rule_name_auto', { mods: mods.join('+'), path: form.url_path }).slice(0, 100);
 }
 
 watch(
@@ -276,7 +276,7 @@ function goUrlWhiteList() {
 function handleConfirm() {
   if (pathError.value || form.modules.length === 0 || !props.hostCode) return;
   submitting.value = true;
-  const ruleName = (form.rule_name || `定向放行-${form.url_path}`).trim().slice(0, 100);
+  const ruleName = (form.rule_name || t('page.visit_log.detail.quick_skip.rule_name_default', { path: form.url_path })).trim().slice(0, 100);
   const grl = grlPreview.value;
   const ruleJsonObj = {
     is_manual_rule: '1',

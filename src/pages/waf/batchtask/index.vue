@@ -401,7 +401,7 @@ function buildRules(getForm: () => Record<string, any>): FormProps['rules'] {
             return false;
           }
         },
-        message: '请输入有效的JSON格式',
+        message: t('page.batchtask.invalid_json'),
         type: 'error',
       },
     ],
@@ -452,17 +452,16 @@ const searchformData = reactive({
 
 // 任务类型配置模板
 const batchTypeConfigs: Record<string, { template: Record<string, any>; description: string }> = {
-  ipallow: { template: {}, description: '无' },
-  ipdeny: { template: {}, description: '无' },
+  ipallow: { template: {}, description: t('page.batchtask.template_desc_none') },
+  ipdeny: { template: {}, description: t('page.batchtask.template_desc_none') },
   // 目标组由上方的「目标IP组」下拉维护，这里不给模板，避免覆盖已选中的组
-  ipgroup: { template: {}, description: '无' },
+  ipgroup: { template: {}, description: t('page.batchtask.template_desc_none') },
   sensitive: {
     template: {
       check_direction: 'out',
       action: 'replace',
     },
-    description:
-      '敏感词检测配置\n- check_direction: 检测方向(in=入站, out=出站, all=双向)\n- action: 检测后动作(deny=拒绝, replace=替换)',
+    description: t('page.batchtask.template_desc_sensitive'),
   },
 };
 
@@ -568,7 +567,7 @@ const onSubmitQuickAdd: FormProps['onSubmit'] = ({ validateResult }) => {
       MessagePlugin.warning(res.msg);
       return;
     }
-    MessagePlugin.success('添加成功');
+    MessagePlugin.success(t('page.batchtask.add_success'));
     quickAddVisible.value = false;
     // 刷新下拉后自动选中刚建的组，省掉用户再去下拉里找一遍
     const newCode = res.data?.group_code;
@@ -708,7 +707,7 @@ const onSubmit: FormProps['onSubmit'] = ({ validateResult }) => {
     batchTaskAddApi(buildSubmitData(formData.value)).then((res) => {
       if (res.code === 0) {
         getList();
-        MessagePlugin.success('添加成功');
+        MessagePlugin.success(t('page.batchtask.add_success'));
         addFormVisible.value = false;
       } else {
         MessagePlugin.warning(res.msg);
@@ -731,7 +730,7 @@ const onSubmitEdit: FormProps['onSubmit'] = ({ validateResult }) => {
     batchTaskEditApi(buildSubmitData(formEditData.value)).then((res) => {
       if (res.code === 0) {
         getList();
-        MessagePlugin.success('编辑成功');
+        MessagePlugin.success(t('page.batchtask.edit_success'));
         editFormVisible.value = false;
       } else {
         MessagePlugin.warning(res.msg);
@@ -749,7 +748,7 @@ function onConfirmDelete() {
   batchTaskDelApi({ id: deleteIdx.value }).then((res) => {
     if (res.code === 0) {
       getList();
-      MessagePlugin.success('删除成功');
+      MessagePlugin.success(t('common.tips.delete_success'));
       confirmVisible.value = false;
       deleteIdx.value = -1;
     }
@@ -767,7 +766,7 @@ function handleClickManual(slotProps: { row: Record<string, any> }) {
     onConfirm: () => {
       batchTaskManualApi({ id }).then((res) => {
         if (res.code === 0) {
-          MessagePlugin.success('执行成功');
+          MessagePlugin.success(t('page.batchtask.execute_success'));
         }
       });
       confirmDialog.destroy();

@@ -332,8 +332,8 @@ function handleOneKeyModify() {
 // 还原
 function handleOneKeyRestore(id: string | number) {
   const confirmDia = DialogPlugin.confirm({
-    header: t('page.one_key_mod.restore_confirm_title') || '确认执行还原',
-    body: t('page.one_key_mod.restore_confirm_content') || '该操作将回滚修改，是否继续？',
+    header: t('page.one_key_mod.restore_confirm_title') || t('common.confirm'),
+    body: t('page.one_key_mod.restore_confirm_content') || '',
     confirmBtn: {
       theme: 'danger',
       content: t('common.confirm'),

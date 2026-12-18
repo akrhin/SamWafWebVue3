@@ -285,7 +285,7 @@ const filterText = ref({ domains: '', exclude_ips: '', exclude_rules: '', keywor
 // 换行只能从 JS 传：写在模板的 placeholder 属性里会被当成字面量 &#10; 显示出来
 const domainsPlaceholder = 'www.example.com\n*.example.com';
 const excludeIpsPlaceholder = '10.0.0.0/8\n192.168.1.1';
-const excludeRulesPlaceholder = '禁止国外IP访问';
+const excludeRulesPlaceholder = computed(() => t('page.notify_subscription.exclude_rules_placeholder'));
 const cooldownStepsText = ref('');
 const templateVars = ref<Record<string, any>[]>([]);
 const defaultTitle = ref('');
@@ -502,7 +502,7 @@ async function doTestSend() {
       MessagePlugin.error(res.msg);
     }
   } catch (e) {
-    MessagePlugin.error('测试发送失败');
+    MessagePlugin.error(t('page.notify_subscription.test_send_failed'));
   } finally {
     testLoading.value = false;
   }

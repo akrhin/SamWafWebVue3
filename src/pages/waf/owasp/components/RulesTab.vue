@@ -39,7 +39,7 @@
 
     <!-- 我的改动快速筛选区 -->
     <div class="my-changes-bar">
-      <span class="my-changes-label">{{ t('page.owasp.rules.my_changes') }}：</span>
+      <span class="my-changes-label">{{ t('page.owasp.rules.my_changes') }}:</span>
       <t-button
         :variant="searchForm.status === 'disabled' ? 'base' : 'outline'"
         theme="danger"
@@ -193,9 +193,8 @@
         <div v-if="detectedTxVars.length" class="tx-vars-hint">
           <t-alert theme="warning" style="margin-bottom: 8px">
             <template #message>
-              <span
-                >该规则引用了以下 <b>CRS 事务变量</b>，建议在「<b>调参 → CRS 变量参数</b>」中修改，而非直接改写规则内容（改写规则升级后会被覆盖，变量配置不会）：</span
-              >
+              <!-- eslint-disable-next-line vue/no-v-html -->
+              <span v-html="t('page.owasp.rules.tx_vars_hint')"></span>
               <div class="tx-vars-list">
                 <t-tag
                   v-for="v in detectedTxVars"
@@ -525,25 +524,25 @@ function onEdit(row: Record<string, any>) {
 function onAiAnalyze() {
   const f = editForm.value;
   const phaseText = f.phase ? `Phase ${f.phase} - ${phaseName(f.phase)}` : '-';
-  const plText = f.paranoia ? `PL${f.paranoia}` : '未指定（任意 PL 都启用）';
+  const plText = f.paranoia ? `PL${f.paranoia}` : t('page.owasp.rules.paranoia_none');
   const tagsText = f.tags && f.tags.length ? f.tags.join(', ') : '-';
   // 构建结构化提示词，告知 AI 这是一条 OWASP CRS 规则
   aiPrompt.value = [
-    '以下是一条来自 OWASP 核心规则集（CRS, Core Rule Set）的 WAF 规则，请用中文解释：',
-    '1. 该规则的防护意图是什么？',
-    '2. 它在什么场景/条件下会被触发？',
-    '3. 可能导致哪些误报场景，管理员应如何调优？',
+    t('page.owasp.rules.ai_prompt_intro'),
+    t('page.owasp.rules.ai_prompt_q1'),
+    t('page.owasp.rules.ai_prompt_q2'),
+    t('page.owasp.rules.ai_prompt_q3'),
     '',
-    `规则 ID：${f.id}`,
-    `指令类型：${f.directive || 'SecRule'}`,
-    `执行阶段：${phaseText}`,
-    `严重级别：${f.severity || '-'}`,
-    `偏执级别：${plText}`,
-    `描述（msg）：${f.message || '-'}`,
-    `标签：${tagsText}`,
-    `所属文件：${f.source_file || '-'}`,
+    t('page.owasp.rules.ai_prompt_rule_id', { id: f.id }),
+    t('page.owasp.rules.ai_prompt_directive', { directive: f.directive || 'SecRule' }),
+    t('page.owasp.rules.ai_prompt_phase', { phase: phaseText }),
+    t('page.owasp.rules.ai_prompt_severity', { severity: f.severity || '-' }),
+    t('page.owasp.rules.ai_prompt_paranoia', { paranoia: plText }),
+    t('page.owasp.rules.ai_prompt_msg', { message: f.message || '-' }),
+    t('page.owasp.rules.ai_prompt_tags', { tags: tagsText }),
+    t('page.owasp.rules.ai_prompt_file', { file: f.source_file || '-' }),
     '',
-    '规则原文：',
+    t('page.owasp.rules.ai_prompt_content_title'),
     f.content || '-',
   ].join('\n');
   aiDialogVisible.value = true;

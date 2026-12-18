@@ -239,9 +239,7 @@
       <t-alert theme="info" style="margin: 8px 0 12px">
         <template #message>
           <span>{{ t('page.owasp.tuning.crs_vars_hint') }}</span>
-          <span style="margin-left: 8px; font-size: 12px; color: var(--td-text-color-secondary)">
-            💡 验证方法：在「沙盒测试」中构造一个请求（如 PATCH 方法），若相关规则不再触发，则变量已生效。
-          </span>
+          <span style="margin-left: 8px; font-size: 12px; color: var(--td-text-color-secondary)">{{ t('page.owasp.tuning.crs_vars_verify_tip') }}</span>
         </template>
       </t-alert>
 
@@ -332,35 +330,35 @@ const bodyInspectLimitItem = ref<any>(null);
 //     允许列表用空格分隔即可。
 const KNOWN_CRS_VARS = [
   // input 不包裹，空格分隔即可
-  { key: 'allowed_methods', default: 'GET HEAD POST OPTIONS PATCH PUT DELETE', desc: '允许的 HTTP 方法（空格分隔）', rules: '911100' },
+  { key: 'allowed_methods', default: 'GET HEAD POST OPTIONS PATCH PUT DELETE', desc: 'page.owasp.tuning.crs_var_desc_allowed_methods', rules: '911100' },
   // input 被包裹为 |mime-type|，列表每项也必须用 |...| 包裹，项间空格分隔
   {
     key: 'allowed_request_content_type',
     default:
       '|application/x-www-form-urlencoded| |multipart/form-data| |multipart/related| |text/xml| |application/xml| |application/soap+xml| |application/json| |application/ld+json| |application/x-json| |text/plain| |application/octet-stream|',
-    desc: '允许的请求 Content-Type（每项用 | 包裹，项间空格分隔）',
+    desc: 'page.owasp.tuning.crs_var_desc_allowed_request_content_type',
     rules: '920420',
   },
   // input 被包裹为 |charset|，列表每项也必须用 |...| 包裹
   {
     key: 'allowed_request_content_type_charset',
     default: '|utf-8| |utf-16| |iso-8859-1| |iso-8859-15| |windows-1252| |us-ascii| |gbk| |gb2312| |big5|',
-    desc: '允许的 Content-Type 字符集（每项用 | 包裹，项间空格分隔）',
+    desc: 'page.owasp.tuning.crs_var_desc_allowed_request_content_type_charset',
     rules: '920480',
   },
   // input 不包裹，空格分隔即可
   {
     key: 'allowed_http_versions',
     default: 'HTTP/1.0 HTTP/1.1 HTTP/2 HTTP/2.0 HTTP/3 HTTP/3.0',
-    desc: '允许的 HTTP 协议版本（空格分隔）',
+    desc: 'page.owasp.tuning.crs_var_desc_allowed_http_versions',
     rules: '920430',
   },
-  { key: 'max_num_args', default: '255', desc: '请求参数最大数量', rules: '920380' },
-  { key: 'arg_name_length', default: '100', desc: '单个参数名最大长度（字节）', rules: '920370' },
-  { key: 'arg_length', default: '400', desc: '单个参数值最大长度（字节）', rules: '920370' },
-  { key: 'total_arg_length', default: '64000', desc: '全部参数总长度上限（字节）', rules: '920370' },
-  { key: 'max_file_size', default: '1048576', desc: '单文件上传最大字节数（1 MB）', rules: '920200' },
-  { key: 'max_combined_file_sizes', default: '1048576', desc: '所有文件上传总字节数（1 MB）', rules: '920210' },
+  { key: 'max_num_args', default: '255', desc: 'page.owasp.tuning.crs_var_desc_max_num_args', rules: '920380' },
+  { key: 'arg_name_length', default: '100', desc: 'page.owasp.tuning.crs_var_desc_arg_name_length', rules: '920370' },
+  { key: 'arg_length', default: '400', desc: 'page.owasp.tuning.crs_var_desc_arg_length', rules: '920370' },
+  { key: 'total_arg_length', default: '64000', desc: 'page.owasp.tuning.crs_var_desc_total_arg_length', rules: '920370' },
+  { key: 'max_file_size', default: '1048576', desc: 'page.owasp.tuning.crs_var_desc_max_file_size', rules: '920200' },
+  { key: 'max_combined_file_sizes', default: '1048576', desc: 'page.owasp.tuning.crs_var_desc_max_combined_file_sizes', rules: '920210' },
 ];
 
 const form = reactive({
@@ -376,28 +374,28 @@ const form = reactive({
 });
 const earlyBool = ref(false);
 
-const bodyLimitPresets = [
-  { label: '默认', value: 0 },
+const bodyLimitPresets = computed(() => [
+  { label: t('page.owasp.tuning.preset_default'), value: 0 },
   { label: '1 MB', value: 1048576 },
   { label: '5 MB', value: 5242880 },
   { label: '10 MB', value: 10485760 },
   { label: '50 MB', value: 52428800 },
   { label: '100 MB', value: 104857600 },
-];
-const bodyInMemoryLimitPresets = [
-  { label: '默认', value: 0 },
+]);
+const bodyInMemoryLimitPresets = computed(() => [
+  { label: t('page.owasp.tuning.preset_default'), value: 0 },
   { label: '128 KB', value: 131072 },
   { label: '512 KB', value: 524288 },
   { label: '1 MB', value: 1048576 },
   { label: '5 MB', value: 5242880 },
-];
-const bodyInspectLimitPresets = [
-  { label: '默认 1 MB（推荐）', value: 0 },
+]);
+const bodyInspectLimitPresets = computed(() => [
+  { label: t('page.owasp.tuning.preset_default_1mb_recommended'), value: 0 },
   { label: '512 KB', value: 524288 },
   { label: '1 MB', value: 1048576 },
   { label: '4 MB', value: 4194304 },
-  { label: '不限制（全量送检）', value: -1 },
-];
+  { label: t('page.owasp.tuning.preset_unlimited'), value: -1 },
+]);
 
 // CRS 变量
 const crsVarsLoading = ref(false);
@@ -413,20 +411,20 @@ const editVarDialog = reactive({
 });
 
 const knownVarColumns = computed<TableProps['columns']>(() => [
-  { title: '变量（tx.）', colKey: 'key', width: 260 },
-  { title: '默认值', colKey: 'default', ellipsis: true },
-  { title: '作用', colKey: 'desc', ellipsis: true },
-  { title: '关联规则', colKey: 'rules', width: 100 },
-  { title: '操作', colKey: 'action', width: 90 },
+  { title: t('page.owasp.tuning.crs_var_key'), colKey: 'key', width: 260 },
+  { title: t('page.owasp.tuning.col_default'), colKey: 'default', ellipsis: true },
+  { title: t('page.owasp.tuning.col_desc'), colKey: 'desc', ellipsis: true },
+  { title: t('page.owasp.tuning.col_rules'), colKey: 'rules', width: 100 },
+  { title: t('common.operation'), colKey: 'action', width: 90 },
 ]);
 
 const crsVarColumns = computed<TableProps['columns']>(() => [
-  { title: '变量（tx.）', colKey: 'key', width: 260 },
-  { title: '当前值', colKey: 'value', ellipsis: true },
-  { title: '操作', colKey: 'op', width: 150, fixed: 'right' },
+  { title: t('page.owasp.tuning.crs_var_key'), colKey: 'key', width: 260 },
+  { title: t('page.owasp.tuning.col_value'), colKey: 'value', ellipsis: true },
+  { title: t('common.operation'), colKey: 'op', width: 150, fixed: 'right' },
 ]);
 
-const knownVars = KNOWN_CRS_VARS;
+const knownVars = computed(() => KNOWN_CRS_VARS.map((v) => ({ ...v, desc: t(v.desc) })));
 
 const crsVarRows = computed(() => Object.entries(crsVars.value).map(([key, value]) => ({ key, value })));
 
@@ -530,7 +528,7 @@ function onSetKnown(row: Record<string, any>) {
     key: row.key,
     value: existing || row.default,
     placeholder: row.default,
-    knownDesc: `${row.desc}（默认：${row.default}，关联规则：${row.rules}）`,
+    knownDesc: t('page.owasp.tuning.known_desc_full', { desc: row.desc, default: row.default, rules: row.rules }),
   });
 }
 
@@ -543,7 +541,7 @@ function onEditVar(row: Record<string, any>) {
     key: row.key,
     value: row.value,
     placeholder: known ? known.default : '',
-    knownDesc: known ? `${known.desc}（默认：${known.default}）` : '',
+    knownDesc: known ? t('page.owasp.tuning.known_desc_short', { desc: t(known.desc), default: known.default }) : '',
   });
 }
 
@@ -551,22 +549,22 @@ function onSaveVar() {
   const key = (editVarDialog.key || '').trim().replace(/^tx\./, '');
   const { value } = editVarDialog;
   if (!key) {
-    MessagePlugin.warning('变量名不能为空');
+    MessagePlugin.warning(t('page.owasp.tuning.crs_var_key_required'));
     return;
   }
   editVarDialog.saving = true;
   owaspCRSVarSetApi({ key, value })
     .then((res) => {
       if (res.code === 0) {
-        MessagePlugin.success(res.msg || '已设置并热重载');
+        MessagePlugin.success(res.msg || t('page.owasp.tuning.crs_var_saved'));
         editVarDialog.visible = false;
         getCRSVars();
       } else {
-        MessagePlugin.error(res.msg || '设置失败');
+        MessagePlugin.error(res.msg || t('page.owasp.tuning.crs_var_set_fail'));
       }
     })
     .catch(() => {
-      MessagePlugin.error('请求失败');
+      MessagePlugin.error(t('page.owasp.tuning.request_fail'));
     })
     .finally(() => {
       editVarDialog.saving = false;
@@ -577,14 +575,14 @@ function onDeleteVar(key: string) {
   owaspCRSVarDeleteApi(key)
     .then((res) => {
       if (res.code === 0) {
-        MessagePlugin.success('已删除并热重载');
+        MessagePlugin.success(t('page.owasp.tuning.crs_var_deleted'));
         getCRSVars();
       } else {
-        MessagePlugin.error(res.msg || '删除失败');
+        MessagePlugin.error(res.msg || t('page.owasp.tuning.crs_var_delete_fail'));
       }
     })
     .catch(() => {
-      MessagePlugin.error('请求失败');
+      MessagePlugin.error(t('page.owasp.tuning.request_fail'));
     });
 }
 </script>

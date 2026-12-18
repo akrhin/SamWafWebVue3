@@ -372,15 +372,15 @@ function handleConfirmUpdate() {
   // 如果是beta版本，需要二次确认
   if (updateNewVer.value && updateNewVer.value.toLowerCase().includes('beta')) {
     const confirmDia = DialogPlugin.confirm({
-      header: t('topNav.update.beta_confirm_title') || '确认更新测试版本',
-      body: t('topNav.update.beta_confirm_content') || '您正在更新测试版本，该版本可能不稳定，确定要继续吗？',
+      header: t('topNav.update.beta_confirm_title') || t('common.confirm'),
+      body: t('topNav.update.beta_confirm_content') || '',
       confirmBtn: {
         theme: 'danger',
-        content: t('topNav.update.beta_confirm_yes') || '确认更新',
+        content: t('topNav.update.beta_confirm_yes') || t('common.confirm'),
       },
       cancelBtn: {
         theme: 'default',
-        content: t('topNav.update.beta_confirm_no') || '取消',
+        content: t('topNav.update.beta_confirm_no') || t('common.cancel'),
       },
       onConfirm: () => {
         handleDoUpdate();

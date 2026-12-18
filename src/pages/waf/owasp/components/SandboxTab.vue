@@ -194,7 +194,8 @@
       <div v-if="overrideTxVars.length" style="margin-bottom: 8px">
         <t-alert theme="warning">
           <template #message>
-            <span>该规则引用了以下 <b>CRS 事务变量</b>，建议去「<b>调参 → CRS 变量参数</b>」设置，比直接改写更安全：</span>
+            <!-- eslint-disable-next-line vue/no-v-html -->
+            <span v-html="t('page.owasp.sandbox.tx_vars_hint')"></span>
             <div style="margin-top: 4px">
               <t-tag
                 v-for="v in overrideTxVars"
@@ -445,12 +446,12 @@ function onViewRule(id: number) {
           content: override && override.custom_content ? override.custom_content : rule.raw,
         };
       } else {
-        MessagePlugin.warning(res.msg || '加载规则详情失败');
+        MessagePlugin.warning(res.msg || t('page.owasp.sandbox.rule_detail_load_fail'));
         ruleDialog.visible = false;
       }
     })
     .catch(() => {
-      MessagePlugin.error('请求规则详情出错');
+      MessagePlugin.error(t('page.owasp.sandbox.rule_detail_request_fail'));
       ruleDialog.visible = false;
     })
     .finally(() => {
@@ -462,24 +463,24 @@ function onRuleDialogAi() {
   const f = ruleDialog.data;
   if (!f) return;
   const phaseText = f.phase ? `Phase ${f.phase} - ${phaseName(f.phase)}` : '-';
-  const plText = f.paranoia ? `PL${f.paranoia}` : '未指定（任意 PL 都启用）';
+  const plText = f.paranoia ? `PL${f.paranoia}` : t('page.owasp.rules.paranoia_none');
   const tagsText = f.tags && f.tags.length ? f.tags.join(', ') : '-';
   aiDialog.prompt = [
-    '以下是一条来自 OWASP 核心规则集（CRS, Core Rule Set）的 WAF 规则，请用中文解释：',
-    '1. 该规则的防护意图是什么？',
-    '2. 它在什么场景/条件下会被触发？',
-    '3. 可能导致哪些误报场景，管理员应如何调优？',
+    t('page.owasp.rules.ai_prompt_intro'),
+    t('page.owasp.rules.ai_prompt_q1'),
+    t('page.owasp.rules.ai_prompt_q2'),
+    t('page.owasp.rules.ai_prompt_q3'),
     '',
-    `规则 ID：${f.id}`,
-    `指令类型：${f.directive || 'SecRule'}`,
-    `执行阶段：${phaseText}`,
-    `严重级别：${f.severity || '-'}`,
-    `偏执级别：${plText}`,
-    `描述（msg）：${f.message || '-'}`,
-    `标签：${tagsText}`,
-    `所属文件：${f.source_file || '-'}`,
+    t('page.owasp.rules.ai_prompt_rule_id', { id: f.id }),
+    t('page.owasp.rules.ai_prompt_directive', { directive: f.directive || 'SecRule' }),
+    t('page.owasp.rules.ai_prompt_phase', { phase: phaseText }),
+    t('page.owasp.rules.ai_prompt_severity', { severity: f.severity || '-' }),
+    t('page.owasp.rules.ai_prompt_paranoia', { paranoia: plText }),
+    t('page.owasp.rules.ai_prompt_msg', { message: f.message || '-' }),
+    t('page.owasp.rules.ai_prompt_tags', { tags: tagsText }),
+    t('page.owasp.rules.ai_prompt_file', { file: f.source_file || '-' }),
     '',
-    '规则原文：',
+    t('page.owasp.rules.ai_prompt_content_title'),
     f.content || '-',
   ].join('\n');
   aiDialog.visible = true;
@@ -505,10 +506,10 @@ function confirmDisableRule() {
       if (res.code === 0) {
         disableDialog.visible = false;
         const dia = DialogPlugin.confirm({
-          header: `规则 #${disableDialog.ruleId} 已禁用`,
-          body: 'WAF 已热重载生效。是否前往「规则列表」查看禁用状态？也可在「变更记录」中查看完整操作历史。',
-          confirmBtn: '查看规则列表',
-          cancelBtn: '留在沙盒',
+          header: t('page.owasp.sandbox.disabled_title', { id: disableDialog.ruleId }),
+          body: t('page.owasp.sandbox.disabled_body'),
+          confirmBtn: t('page.owasp.sandbox.view_rules_btn'),
+          cancelBtn: t('page.owasp.sandbox.stay_sandbox_btn'),
           onConfirm: () => {
             emit('switch-tab', 'rules');
             dia.destroy();
@@ -518,11 +519,11 @@ function confirmDisableRule() {
           },
         });
       } else {
-        MessagePlugin.error(res.msg || '禁用失败');
+        MessagePlugin.error(res.msg || t('page.owasp.sandbox.disable_fail'));
       }
     })
     .catch(() => {
-      MessagePlugin.error('禁用请求失败');
+      MessagePlugin.error(t('page.owasp.sandbox.disable_request_fail'));
     })
     .finally(() => {
       disableDialog.saving = false;
@@ -542,11 +543,11 @@ function onOverrideRule(row: Record<string, any>) {
         const { override, rule } = res.data;
         overrideDialog.content = override && override.custom_content ? override.custom_content : rule && rule.raw ? rule.raw : '';
       } else {
-        MessagePlugin.warning(res.msg || '加载规则内容失败');
+        MessagePlugin.warning(res.msg || t('page.owasp.sandbox.rule_content_load_fail'));
       }
     })
     .catch(() => {
-      MessagePlugin.error('加载规则内容失败');
+      MessagePlugin.error(t('page.owasp.sandbox.rule_content_load_fail'));
     })
     .finally(() => {
       overrideDialog.loading = false;
@@ -555,7 +556,7 @@ function onOverrideRule(row: Record<string, any>) {
 
 function confirmOverrideRule() {
   if (!overrideDialog.content.trim()) {
-    MessagePlugin.warning('改写内容不能为空');
+    MessagePlugin.warning(t('page.owasp.sandbox.override_content_required'));
     return;
   }
   overrideDialog.saving = true;
@@ -568,10 +569,10 @@ function confirmOverrideRule() {
       if (res.code === 0) {
         overrideDialog.visible = false;
         const dia = DialogPlugin.confirm({
-          header: `规则 #${overrideDialog.ruleId} 改写已保存`,
-          body: 'WAF 已热重载生效。是否前往「规则列表」查看改写状态？也可在「变更记录」中查看完整操作历史。',
-          confirmBtn: '查看规则列表',
-          cancelBtn: '留在沙盒',
+          header: t('page.owasp.sandbox.override_saved_title', { id: overrideDialog.ruleId }),
+          body: t('page.owasp.sandbox.override_saved_body'),
+          confirmBtn: t('page.owasp.sandbox.view_rules_btn'),
+          cancelBtn: t('page.owasp.sandbox.stay_sandbox_btn'),
           onConfirm: () => {
             emit('switch-tab', 'rules');
             dia.destroy();
@@ -581,11 +582,11 @@ function confirmOverrideRule() {
           },
         });
       } else {
-        MessagePlugin.error(res.msg || '保存失败');
+        MessagePlugin.error(res.msg || t('page.owasp.sandbox.override_save_fail'));
       }
     })
     .catch(() => {
-      MessagePlugin.error('保存请求失败');
+      MessagePlugin.error(t('page.owasp.sandbox.override_save_request_fail'));
     })
     .finally(() => {
       overrideDialog.saving = false;

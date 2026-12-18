@@ -105,7 +105,7 @@
                     <span class="channel-name">{{ channel.name }}</span>
                     <template v-if="ct.type === 'email'">
                       <span v-if="channel.subscription.recipients" class="channel-detail">{{ channel.subscription.recipients }}</span>
-                      <a class="edit-link-inline" @click="handleEditRecipients(row.messageType, channel)">修改</a>
+                      <a class="edit-link-inline" @click="handleEditRecipients(row.messageType, channel)">{{ t('common.edit') }}</a>
                     </template>
                     <!-- 配置摘要：只显示改过的项，一眼看出哪个格子被单独配过 -->
                     <span class="config-summary" :title="configSummary(channel.subscription)">
@@ -152,7 +152,7 @@
     <!-- 邮箱收件人配置对话框 -->
     <t-dialog
       v-model:visible="emailDialogVisible"
-      :header="'配置邮件收件人 - ' + getChannelName(emailFormData.channel_id)"
+      :header="t('page.notify_subscription.email_dialog_title', { channel: getChannelName(emailFormData.channel_id) })"
       :width="600"
       :footer="false"
     >
@@ -167,7 +167,7 @@
             :placeholder="t('page.notify_subscription.recipients_placeholder')"
           />
           <div style="font-size: 12px; color: #666; margin-top: 4px">
-            💡 <b>可选</b>：为此订阅单独指定收件人（多个邮箱用逗号分隔），不填则用渠道默认值
+            💡 <b>{{ t('page.notify_subscription.optional') }}</b>: {{ t('page.notify_subscription.recipients_tips') }}
           </div>
         </t-form-item>
         <t-form-item style="float: right">
@@ -240,14 +240,14 @@ const dataLoading = ref(false);
 const channelList = ref<Record<string, any>[]>([]);
 const subscriptionList = ref<Record<string, any>[]>([]);
 
-const channelTypes: { type: string; name: string; theme: 'primary' | 'success' | 'warning' | 'danger' }[] = [
-  { type: 'dingtalk', name: '钉钉', theme: 'primary' },
-  { type: 'feishu', name: '飞书', theme: 'success' },
-  { type: 'email', name: '邮箱', theme: 'warning' },
-  { type: 'serverchan', name: 'Server酱', theme: 'danger' },
-  { type: 'wechatwork', name: '企业微信', theme: 'primary' },
-  { type: 'webhook', name: '自定义Webhook', theme: 'success' },
-];
+const channelTypes = computed<{ type: string; name: string; theme: 'primary' | 'success' | 'warning' | 'danger' }[]>(() => [
+  { type: 'dingtalk', name: t('page.notify_channel.type_dingtalk'), theme: 'primary' },
+  { type: 'feishu', name: t('page.notify_channel.type_feishu'), theme: 'success' },
+  { type: 'email', name: t('page.notify_channel.type_email'), theme: 'warning' },
+  { type: 'serverchan', name: t('page.notify_channel.type_serverchan'), theme: 'danger' },
+  { type: 'wechatwork', name: t('page.notify_channel.type_wechatwork'), theme: 'primary' },
+  { type: 'webhook', name: t('page.notify_channel.type_webhook'), theme: 'success' },
+]);
 
 const messageTypes = computed(() => [
   { type: 'user_login', name: t('page.notify_subscription.message_type_user_login') },
@@ -325,7 +325,7 @@ const tableColumns = computed<TableProps['columns']>(() => {
     },
   ];
   // 动态添加渠道类型列
-  channelTypes.forEach((channelType) => {
+  channelTypes.value.forEach((channelType) => {
     columns.push({
       colKey: channelType.type,
       title: `${channelType.type}-title`, // 指定title slot名称
@@ -346,7 +346,7 @@ const tableData = computed(() => {
       channels: {},
     };
     // 为每个渠道类型收集该类型的所有渠道及其订阅状态
-    channelTypes.forEach((channelType) => {
+    channelTypes.value.forEach((channelType) => {
       const channelsOfType = channelList.value
         .filter((ch) => ch.type === channelType.type)
         .map((channel) => {
@@ -421,7 +421,7 @@ function getMessageTypeName(type: string) {
 
 // 获取渠道类型名称
 function getChannelTypeName(channelType: string) {
-  const found = channelTypes.find((item) => item.type === channelType);
+  const found = channelTypes.value.find((item) => item.type === channelType);
   return found ? found.name : channelType;
 }
 
@@ -473,7 +473,7 @@ function configSummary(sub: Record<string, any> | null) {
 function handleOpenConfig(messageType: string, channel: Record<string, any>) {
   const subscription = getSubscription(messageType, channel.id);
   if (!subscription) {
-    MessagePlugin.warning('订阅不存在');
+    MessagePlugin.warning(t('page.notify_subscription.subscription_not_found'));
     return;
   }
   configSubscription.value = subscription;
@@ -504,7 +504,7 @@ function onCancel() {
 function handleAddSubscription(messageType: string, channel: Record<string, any>) {
   // 如果渠道被禁用，不允许添加
   if (channel.status === 0) {
-    MessagePlugin.warning('该渠道已被禁用，无法添加订阅');
+    MessagePlugin.warning(t('page.notify_subscription.channel_disabled_cannot_add'));
     return;
   }
 
@@ -541,7 +541,7 @@ async function handleChannelToggle(messageType: string, channel: Record<string, 
 
   if (!subscription) {
     // 不应该发生这种情况，因为没有订阅时显示的是+号
-    MessagePlugin.warning('订阅不存在');
+    MessagePlugin.warning(t('page.notify_subscription.subscription_not_found'));
     return;
   }
 
@@ -550,14 +550,14 @@ async function handleChannelToggle(messageType: string, channel: Record<string, 
   try {
     const res = await editNotifySubscription(subscription);
     if (res.code === 0) {
-      MessagePlugin.success(enabled ? '已启用订阅' : '已禁用订阅');
+      MessagePlugin.success(enabled ? t('page.notify_subscription.subscription_enabled') : t('page.notify_subscription.subscription_disabled'));
       await loadSubscriptionList();
     } else {
-      MessagePlugin.error(res.msg || '操作失败');
+      MessagePlugin.error(res.msg || t('page.notify_subscription.operation_failed'));
       await loadSubscriptionList();
     }
   } catch (error) {
-    MessagePlugin.error('操作失败');
+    MessagePlugin.error(t('page.notify_subscription.operation_failed'));
     await loadSubscriptionList();
   }
 }
@@ -567,7 +567,7 @@ function handleDeleteSubscription(messageType: string, channelId: string) {
   if (!subscription) return;
 
   formEditData.value = subscription;
-  confirmBody.value = '确定要删除这个订阅吗？';
+  confirmBody.value = t('page.notify_subscription.delete_confirm');
   confirmVisible.value = true;
 }
 
@@ -617,7 +617,7 @@ async function updateSubscription(subscriptionId: string, recipients: string) {
     // 获取完整的订阅信息
     const subscription = subscriptionList.value.find((s) => s.id === subscriptionId);
     if (!subscription) {
-      MessagePlugin.error('订阅信息不存在');
+      MessagePlugin.error(t('page.notify_subscription.subscription_not_found'));
       return;
     }
 
@@ -633,15 +633,15 @@ async function updateSubscription(subscriptionId: string, recipients: string) {
 
     const res = await editNotifySubscription(data);
     if (res.code === 0) {
-      MessagePlugin.success('修改收件人成功');
+      MessagePlugin.success(t('page.notify_subscription.edit_success'));
       await loadSubscriptionList();
     } else {
-      MessagePlugin.error(res.msg || '修改收件人失败');
+      MessagePlugin.error(res.msg || t('page.notify_subscription.edit_failed'));
       await loadSubscriptionList();
     }
   } catch (error) {
     console.error(error);
-    MessagePlugin.error('修改收件人失败');
+    MessagePlugin.error(t('page.notify_subscription.edit_failed'));
     await loadSubscriptionList();
   }
 }
@@ -745,7 +745,7 @@ async function handleBatchAdd(channelType: string) {
   }
   const channelsOfType = getChannelsByType(channelType);
   if (channelsOfType.length === 0) {
-    MessagePlugin.warning(`当前没有可用的${getChannelTypeName(channelType)}渠道`);
+    MessagePlugin.warning(t('page.notify_subscription.batch_no_channel', { channel: getChannelTypeName(channelType) }));
     return;
   }
 
@@ -793,7 +793,7 @@ async function handleBatchAdd(channelType: string) {
 async function handleBatchDelete(channelType: string) {
   const channelsOfType = getChannelsByType(channelType);
   if (channelsOfType.length === 0) {
-    MessagePlugin.warning(`当前没有${getChannelTypeName(channelType)}渠道的订阅`);
+    MessagePlugin.warning(t('page.notify_subscription.batch_no_subscription', { channel: getChannelTypeName(channelType) }));
     return;
   }
 
@@ -807,7 +807,7 @@ async function handleBatchDelete(channelType: string) {
   }
 
   if (subscriptionsToDelete.length === 0) {
-    MessagePlugin.warning(`当前没有${getChannelTypeName(channelType)}渠道的订阅`);
+    MessagePlugin.warning(t('page.notify_subscription.batch_no_subscription', { channel: getChannelTypeName(channelType) }));
     return;
   }
 
@@ -822,7 +822,7 @@ async function handleBatchDelete(channelType: string) {
 async function handleBatchEnable(channelType: string) {
   const channelsOfType = getChannelsByType(channelType);
   if (channelsOfType.length === 0) {
-    MessagePlugin.warning(`当前没有${getChannelTypeName(channelType)}渠道的订阅`);
+    MessagePlugin.warning(t('page.notify_subscription.batch_no_subscription', { channel: getChannelTypeName(channelType) }));
     return;
   }
 
@@ -855,7 +855,7 @@ async function handleBatchEnable(channelType: string) {
 async function handleBatchDisable(channelType: string) {
   const channelsOfType = getChannelsByType(channelType);
   if (channelsOfType.length === 0) {
-    MessagePlugin.warning(`当前没有${getChannelTypeName(channelType)}渠道的订阅`);
+    MessagePlugin.warning(t('page.notify_subscription.batch_no_subscription', { channel: getChannelTypeName(channelType) }));
     return;
   }
 
@@ -1138,5 +1138,31 @@ async function executeBatchDisable() {
 .subscription-inline .delete-icon-inline:hover {
   color: #e34d59;
   transform: scale(1.15);
+}
+</style>
+
+<style scoped>
+@media (max-width: 1023px) {
+  .list-card-container {
+    padding: 12px;
+  }
+
+  .page-header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  .page-header .page-header-main {
+    min-width: 0;
+  }
+
+  .page-header .t-button {
+    width: 100%;
+    height: auto;
+    padding: 8px 12px;
+    white-space: normal;
+  }
 }
 </style>

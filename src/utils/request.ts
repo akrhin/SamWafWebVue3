@@ -16,6 +16,9 @@ import { getRequestTimeout, DEFAULT_REQUEST_TIMEOUT } from '@/config/requestTime
 import { h } from 'vue';
 import { NotifyPlugin, DialogPlugin, MessagePlugin, Button as TButton } from 'tdesign-vue-next';
 import { pushLocalNotice, resetLocalNoticeOnLogout } from '@/utils/localnotice';
+import i18n from '@/i18n';
+
+const t = (key: string, params?: Record<string, unknown>) => (i18n.global as unknown as { t: (k: string, p?: Record<string, unknown>) => string }).t(key, params || {});
 
 // 扩展 axios 配置：请求失败要不要弹提示由这两个标记（连同请求方法）决定，
 // 见 SamWafTechDoc/开发规则规范/2026-08-28-前端全局提示与铃铛消息.md
@@ -101,9 +104,9 @@ function isBackgroundRequest(cfg: any): boolean {
 function showNetErrDetail(origin: string) {
   let dialog: any;
   dialog = DialogPlugin.alert({
-    header: '无法连接后端（可能跨域 CORS 被拦截）',
-    body: `请确认后端服务已启动。若前端跨域访问被拦截(CORS)，请把当前来源 ${origin} 填入后端 conf/config.yml 的 security.cors_allow_origins 字段（多个用英文逗号分隔）后重启后端；或登录后在「系统配置」页的「CORS 跨域白名单」卡片填写。`,
-    confirmBtn: '知道了',
+    header: t('request.neterr_title'),
+    body: t('request.neterr_body', { origin }),
+    confirmBtn: t('request.neterr_confirm'),
     onConfirm: () => dialog.hide(),
   });
 }
@@ -114,7 +117,7 @@ function retryTimedOutRequest(config: any) {
   if (!config) return;
   instance
     .request(config)
-    .then(() => MessagePlugin.success('重试成功'))
+    .then(() => MessagePlugin.success(t('request.retry_success')))
     .catch(() => { /* 再次失败会由拦截器再次提示，无需重复处理 */ });
 }
 
@@ -129,15 +132,15 @@ function getEmergencyPath(): string {
 function showEmergencyRecovery() {
   const path = getEmergencyPath();
   if (!path) {
-    MessagePlugin.warning('当前未启用应急入口，无法进入应急模式');
+    MessagePlugin.warning(t('request.emergency_disabled'));
     return;
   }
   let dialog: any;
   dialog = DialogPlugin.confirm({
-    header: '应急恢复模式',
-    body: '[适用于升级异常场景] 若升级后前端/后端异常，可进入应急恢复模式，在不依赖前端的情况下执行版本回退。是否进入？',
-    confirmBtn: '进入紧急模式',
-    cancelBtn: '取消',
+    header: t('request.emergency_title'),
+    body: t('request.emergency_body'),
+    confirmBtn: t('request.emergency_confirm'),
+    cancelBtn: t('request.emergency_cancel'),
     onConfirm: () => {
       window.location.href = path + '?back=' + encodeURIComponent(window.location.href);
       dialog.hide();
@@ -271,7 +274,7 @@ instance.interceptors.response.use(
       const now = Date.now();
       if (now - lastBackendUnavailableAt > 3000) {
         lastBackendUnavailableAt = now;
-        MessagePlugin.warning(data.msg || '服务暂时不可用，请稍后重试');
+        MessagePlugin.warning(data.msg || t('request.backend_unavailable'));
       }
     } else if (data.code === CODE.NEED_CHANGE_PWD) {
       // 服务端强制改密门：令牌未改密即访问其他接口时触发，引导回登录重新进入强制改密流程
@@ -303,7 +306,7 @@ instance.interceptors.response.use(
         const seconds = Math.round((((err.config && err.config.timeout) || DEFAULT_REQUEST_TIMEOUT)) / 1000);
         const cfg = err.config;
         // 无论前台后台都在铃铛里留一条，用户手滑关掉通知后仍能回看
-        pushLocalNotice(`请求超时：${(cfg && cfg.url) || ''}（${seconds} 秒未响应）`);
+        pushLocalNotice(t('request.timeout_notice', { url: (cfg && cfg.url) || '', seconds }));
         // 后台请求到此为止，不弹通知
         if (isBackgroundRequest(cfg)) {
           return Promise.reject(err);
@@ -316,11 +319,11 @@ instance.interceptors.response.use(
           return Promise.reject(err);
         }
         lastTimeoutNotifyAt = now;
-        const repeatTip = timeoutCount > 1 ? `（近期第 ${timeoutCount} 次）` : '';
+        const repeatTip = timeoutCount > 1 ? t('request.timeout_repeat', { count: timeoutCount }) : '';
         {
           NotifyPlugin.warning({
-            title: '请求超时',
-            content: `请求已超过 ${seconds} 秒未响应，后端可能繁忙或网络较慢，请重试。${repeatTip}`,
+            title: t('request.timeout_title'),
+            content: t('request.timeout_content', { seconds, repeat: repeatTip }),
             footer: () => {
               const hasEmergency = !!getEmergencyPath();
               return h(
@@ -335,7 +338,7 @@ instance.interceptors.response.use(
                       size: 'small',
                       onClick: () => retryTimedOutRequest(cfg),
                     },
-                    () => '重试',
+                    () => t('request.retry'),
                   ),
                   hasEmergency
                     ? h(
@@ -346,7 +349,7 @@ instance.interceptors.response.use(
                           size: 'small',
                           onClick: () => showEmergencyRecovery(),
                         },
-                        () => '应急恢复',
+                        () => t('request.emergency'),
                       )
                     : null,
                 ],
@@ -363,7 +366,7 @@ instance.interceptors.response.use(
     // 故非回环来源无响应大概率是 CORS 被拦。超时已在上方 return，不会走到这里。
     if (err.code === 'ERR_NETWORK' || !err.response || err.response.status === 0) {
       try {
-        pushLocalNotice(`无法连接后端：${(err.config && err.config.url) || ''}`);
+        pushLocalNotice(t('request.neterr_notice', { url: (err.config && err.config.url) || '' }));
         if (isBackgroundRequest(err.config)) {
           return Promise.reject(err);
         }
@@ -371,8 +374,8 @@ instance.interceptors.response.use(
           netErrNotified = true;
           const origin = window.location.origin || '';
           NotifyPlugin.error({
-            title: '无法连接后端',
-            content: '可能后端未启动，或前端跨域(CORS)被拦截。',
+            title: t('request.neterr_toast_title'),
+            content: t('request.neterr_toast_content'),
             footer: () =>
               h(
                 TButton,
@@ -382,7 +385,7 @@ instance.interceptors.response.use(
                   size: 'small',
                   onClick: () => showNetErrDetail(origin),
                 },
-                () => '查看解决办法',
+                () => t('request.neterr_view_solution'),
               ),
             duration: NETERR_NOTIFY_DURATION,
             closeBtn: true,

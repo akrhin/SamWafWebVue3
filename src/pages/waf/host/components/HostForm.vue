@@ -511,32 +511,32 @@
                 <template v-if="row.src === 'special'">
                   <t-popup placement="top" trigger="hover" :overlay-style="{ maxWidth: '380px' }">
                     <div style="display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; cursor: pointer">
-                      <t-tag size="small" theme="danger" variant="light">拦截 {{ specialRuleSummary.block }}</t-tag>
-                      <t-tag size="small" theme="warning" variant="light">观察 {{ specialRuleSummary.observe }}</t-tag>
-                      <t-tag size="small" theme="default" variant="light">关闭 {{ specialRuleSummary.off }}</t-tag>
+                      <t-tag size="small" theme="danger" variant="light">{{ t('page.special_rule.mode_block') }} {{ specialRuleSummary.block }}</t-tag>
+                      <t-tag size="small" theme="warning" variant="light">{{ t('page.special_rule.mode_observe') }} {{ specialRuleSummary.observe }}</t-tag>
+                      <t-tag size="small" theme="default" variant="light">{{ t('page.special_rule.mode_off') }} {{ specialRuleSummary.off }}</t-tag>
                       <span style="font-size: 11px; color: var(--td-text-color-placeholder)">
-                        {{ specialRuleSummary.override > 0 ? '已覆写' + specialRuleSummary.override + '项' : '跟随全局' }}
+                        {{ specialRuleSummary.override > 0 ? t('page.host.special_rules_override_count', { count: specialRuleSummary.override }) : t('page.special_rule.follow_global') }}
                       </span>
                     </div>
                     <template #content>
                       <div style="font-size: 12px; line-height: 1.7; min-width: 280px">
                         <div style="font-weight: 600; margin-bottom: 4px; display: flex; justify-content: space-between">
-                          <span>当前站点专项防护明细</span>
-                          <span style="font-weight: 400; color: #888">共 {{ specialRuleList.length }} 条</span>
+                          <span>{{ t('page.host.special_rules_detail_title') }}</span>
+                          <span style="font-weight: 400; color: #888">{{ t('page.host.special_rules_total', { count: specialRuleList.length }) }}</span>
                         </div>
                         <div style="max-height: 220px; overflow-y: auto; padding-right: 4px">
                           <div v-for="sr in specialRulePreviewList" :key="sr.id" style="display: flex; justify-content: space-between; gap: 12px">
                             <span>
                               <code>{{ sr.id }}</code> {{ sr.short_name }}
-                              <span v-if="sr.site_action && sr.site_action !== 'inherit'" style="color: #0052d9; font-size: 11px">[覆写]</span>
+                              <span v-if="sr.site_action && sr.site_action !== 'inherit'" style="color: #0052d9; font-size: 11px">{{ t('page.special_rule.site_overridden') }}</span>
                             </span>
                             <span :style="{ color: sr.effective_action === 'block' ? '#d54941' : sr.effective_action === 'observe' ? '#e37318' : '#888', fontWeight: 600, flexShrink: 0 }">
-                              {{ sr.effective_action === 'block' ? (sr.phase === 'response' ? '脱敏/拦截' : '拦截') : sr.effective_action === 'observe' ? '观察' : '关闭' }}
+                              {{ sr.effective_action === 'block' ? (sr.phase === 'response' ? t('page.special_rule.effective_label_mask_block') : t('page.special_rule.mode_block')) : sr.effective_action === 'observe' ? t('page.special_rule.mode_observe') : t('page.special_rule.mode_off') }}
                             </span>
                           </div>
                         </div>
                         <div v-if="specialRuleList.length > 8" style="margin-top: 6px; padding-top: 4px; border-top: 1px solid #eee; color: #888; font-size: 11px">
-                          … 其余 {{ specialRuleList.length - 8 }} 条，点击右侧「规则管理」查看全部
+                          {{ t('page.host.special_rules_more', { count: specialRuleList.length - 8 }) }}
                         </div>
                       </div>
                     </template>
@@ -641,8 +641,8 @@
                 <t-option value="cloudflare" label="Cloudflare (CF-Connecting-IP)" />
                 <t-option value="fastly" label="Fastly (Fastly-Client-IP)" />
                 <t-option value="cloudfront" label="AWS CloudFront" />
-                <t-option value="edgeone" label="腾讯云 EdgeOne (EO-Connecting-IP)" />
-                <t-option value="aliyun" label="阿里云 CDN (Ali-Cdn-Real-Ip)" />
+                <t-option value="edgeone" :label="t('page.host.cdn_provider_edgeone')" />
+                <t-option value="aliyun" :label="t('page.host.cdn_provider_aliyun')" />
                 <t-option value="akamai" label="Akamai (True-Client-IP)" />
               </t-select>
             </t-form-item>
@@ -1035,7 +1035,7 @@
     <!-- 内置专项防护弹窗（就地配置当前站点，无需跳转路由） -->
     <t-dialog
       v-model:visible="specialRuleDialogVisible"
-      :header="isEdit && formData.host ? '内置专项防护 — ' + formData.host + ':' + formData.port : '内置专项防护（全局默认策略）'"
+      :header="isEdit && formData.host ? t('page.special_rule.title') + ' — ' + formData.host + ':' + formData.port : t('page.host.special_rules_dialog_global_title')"
       width="1080px"
       top="4vh"
       :footer="false"
@@ -1820,7 +1820,7 @@ const defenseRows = computed(() => [
   { key: 'csrf', src: 'csrf', label: t('page.host.tab_csrf'), tips: t('page.host.csrf.intro'), action: { type: 'tab', tab: 17 } },
   { key: 'tamper', src: 'tamper', label: t('page.host.tab_tamper'), tips: t('page.host.tamper.intro'), action: { type: 'tab', tab: 18 } },
   { key: 'upload', src: 'upload', label: t('page.host.tab_upload_security'), tips: t('page.host.upload_security.intro'), action: { type: 'tab', tab: 19 } },
-  { key: 'special_rules', src: 'special', label: '内置专项防护', tips: '覆盖 Fastjson、JNDI/Log4Shell、PHP 上传进度、IIS 路径归一化及响应报错泄露，支持全局默认与单站点三态覆写', action: { type: 'special_dialog', text: t('page.host.owasp_manage_link') } },
+  { key: 'special_rules', src: 'special', label: t('page.special_rule.title'), tips: t('page.host.special_rules_tips'), action: { type: 'special_dialog', text: t('page.host.owasp_manage_link') } },
 ]);
 
 const specialRuleList = ref<any[]>([]);
