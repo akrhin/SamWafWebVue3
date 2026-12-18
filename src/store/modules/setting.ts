@@ -2,10 +2,9 @@ import { defineStore } from 'pinia';
 import { COLOR_TOKEN } from '@/config/color';
 
 /**
- * 移动端断点（px）：窄于 1024px 用抽屉菜单代替固定侧栏。
- * 覆盖手机（含 Edge 桌面模式约 980px）与竖屏平板；>=1024px 的桌面布局保持原样。
+ * 移动端断点（px）：窄于 768px 用抽屉菜单代替固定侧栏。
  */
-export const MOBILE_BREAKPOINT = 1024;
+export const MOBILE_BREAKPOINT = 768;
 
 /** 与老项目一致的本地持久化键 */
 const SETTING_STORAGE_KEY = 'samwaf_page_setting';

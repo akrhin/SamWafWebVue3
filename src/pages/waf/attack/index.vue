@@ -2176,7 +2176,7 @@ defineExpose({ resetState });
   max-width: 100%;
 }
 
-@media (max-width: 1023px) {
+@media (max-width: 767px) {
   .table-toolbar .left-actions,
   .table-toolbar .right-actions {
     width: 100%;

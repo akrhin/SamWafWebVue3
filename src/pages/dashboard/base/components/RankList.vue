@@ -274,7 +274,7 @@ function handleIpClick(ip: string) {
   box-shadow: 0 2px 6px -2px rgba(198, 122, 63, 0.5);
 }
 
-@media (max-width: 1023px) {
+@media (max-width: 767px) {
   .dashboard-rank-card :deep(.t-card__header) {
     flex-direction: column;
     align-items: stretch;

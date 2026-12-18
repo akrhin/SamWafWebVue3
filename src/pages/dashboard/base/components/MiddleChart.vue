@@ -207,7 +207,7 @@ function renderCharts() {
   opacity: 0.6;
 }
 
-@media (max-width: 1023px) {
+@media (max-width: 767px) {
   .dashboard-chart-card :deep(.t-card__header) {
     flex-wrap: wrap;
     gap: 8px;

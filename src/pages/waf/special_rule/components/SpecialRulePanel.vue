@@ -335,7 +335,7 @@
                   {{ cve }}
                 </t-tag>
               </div>
-              <div v-if="c.summary" class="change-summary">{{ localizeBuiltinRule({ id: c.id }).summary || c.summary }}</div>
+              <div v-if="c.summary" class="change-summary">{{ c.summary }}</div>
             </div>
           </div>
         </div>
@@ -387,12 +387,13 @@ const emit = defineEmits<{
   (e: 'saved'): void;
 }>();
 
-const { t, te } = useI18n();
+const { t, te, locale } = useI18n();
 
-// Встроенный набор правил приходит с бэкенда с китайскими метаданными; для известных id
-// подставляем локализованные поля, новые/неизвестные правила показываем как пришли.
+// Built-in rule metadata comes from the backend in Chinese; for known ids
+// substitute localized fields, while new/unknown rules are shown as delivered.
 function localizeBuiltinRule(rule: any) {
   if (!rule || !rule.id) return rule;
+  if (String(locale.value || '').toLowerCase().startsWith('zh')) return rule;
   const id = String(rule.id).replace(/-/g, '_');
   const f = (field: string, fallback: any) => {
     const key = `page.special_rule.builtin.${id}.${field}`;
@@ -959,7 +960,7 @@ onMounted(() => {
 .rule-table-wrap :deep(.t-table__content) {
   overflow-x: auto;
 }
-@media (max-width: 1023px) {
+@media (max-width: 767px) {
   .header-bar > div {
     max-width: 100%;
   }

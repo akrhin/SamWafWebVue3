@@ -197,8 +197,8 @@ onUnmounted(() => {
   background: var(--td-bg-color-page);
 }
 
-/* 与 setting.ts 的 MOBILE_BREAKPOINT（1024）对齐 */
-@media (max-width: 1023px) {
+/* 与 setting.ts 的 MOBILE_BREAKPOINT（768）对齐 */
+@media (max-width: 767px) {
   .app-content {
     padding: 16px;
   }

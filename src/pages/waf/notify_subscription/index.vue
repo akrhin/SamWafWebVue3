@@ -1142,7 +1142,7 @@ async function executeBatchDisable() {
 </style>
 
 <style scoped>
-@media (max-width: 1023px) {
+@media (max-width: 767px) {
   .list-card-container {
     padding: 12px;
   }

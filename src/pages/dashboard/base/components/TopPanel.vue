@@ -497,7 +497,7 @@ function formatNumber(val: number | string) {
   color: #fff;
 }
 
-@media (max-width: 1023px) {
+@media (max-width: 767px) {
   .top-panel :deep(.t-col) {
     flex: 0 0 100%;
     max-width: 100%;
