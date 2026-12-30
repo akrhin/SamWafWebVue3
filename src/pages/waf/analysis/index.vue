@@ -24,7 +24,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import * as echarts from 'echarts/core';
 import { GridComponent, LegendComponent, TooltipComponent, VisualMapComponent } from 'echarts/components';
@@ -34,12 +34,12 @@ import 'echarts-wordcloud';
 
 import { LAST_7_DAYS } from '@/utils/date';
 import worldMap from '@/assets/mapjson/world.json';
-import worldchsname from '@/assets/mapjson/worldchsname.json';
+import { countryDisplayName, localizedWorldNameMap } from '@/utils/countryNames';
 import { wafanalysisdaycountryrange } from '@/apis/analysis';
 
 echarts.use([TooltipComponent, LegendComponent, PieChart, GridComponent, LineChart, CanvasRenderer, MapChart, VisualMapComponent]);
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 
 // 词云的相关配置
 const wordCloudChartsInfo: {
@@ -104,7 +104,10 @@ const presets = computed(() => ({
 }));
 const range1 = ref<string[]>([LAST_7_DAYS[0], LAST_7_DAYS[1]]);
 
+type CountryDatum = { name: string; value: number; country_code?: string };
+
 let map: echarts.ECharts | null = null;
+let rawCountryData: CountryDatum[] = [];
 
 const mapOptions: Record<string, any> = {
   visualMap: {
@@ -136,7 +139,7 @@ const mapOptions: Record<string, any> = {
         },
       },
       data: [] as { name: string; value: number }[],
-      nameMap: worldchsname,
+      nameMap: localizedWorldNameMap(),
     },
   ],
   // 鼠标悬浮，单击产生的效果
@@ -168,13 +171,60 @@ onMounted(() => {
 });
 
 onBeforeUnmount(() => {
-  // 在组件销毁前，销毁echarts实例，防止内存泄漏
+  // 在组件销毁前，移除监听并销毁 echarts 实例，防止内存泄漏
+  window.removeEventListener('resize', handleMapResize);
+  window.removeEventListener('resize', handleWordCloudResize);
   if (map) {
     map.dispose();
+    map = null;
   }
   if (wordCloudChartsInfo.wordCloudEchart) {
     wordCloudChartsInfo.wordCloudEchart.dispose();
+    wordCloudChartsInfo.wordCloudEchart = null;
   }
+});
+
+function localizeCountryData(list: CountryDatum[]): { name: string; value: number }[] {
+  const merged = new Map<string, number>();
+  for (const item of list) {
+    const name = countryDisplayName(item.name, item.country_code);
+    if (!name) continue;
+    merged.set(name, (merged.get(name) ?? 0) + (Number(item.value) || 0));
+  }
+  return Array.from(merged, ([name, value]) => ({ name, value }));
+}
+
+function maxCountryValue(data: { name: string; value: number }[]): number {
+  return data.reduce((max, item) => Math.max(max, item.value), 0);
+}
+
+function applyCountryData(list: CountryDatum[]) {
+  rawCountryData = list;
+  mapOptions.series[0].nameMap = localizedWorldNameMap();
+  const localized = localizeCountryData(list);
+  mapOptions.series[0].data = localized;
+  mapOptions.visualMap.max = maxCountryValue(localized);
+  map?.setOption(mapOptions);
+
+  // 赋值词云部分
+  wordCloudChartsInfo.wordCloudOptions.series[0].data = localized;
+  wordCloudChartsInfo.wordCloudEchart?.setOption(wordCloudChartsInfo.wordCloudOptions);
+}
+
+function refreshLocale() {
+  mapOptions.series[0].nameMap = localizedWorldNameMap();
+  const localized = localizeCountryData(rawCountryData);
+  mapOptions.series[0].data = localized;
+  mapOptions.visualMap.max = maxCountryValue(localized);
+  if (map) {
+    initMapChart();
+  }
+  wordCloudChartsInfo.wordCloudOptions.series[0].data = localized;
+  wordCloudChartsInfo.wordCloudEchart?.setOption(wordCloudChartsInfo.wordCloudOptions);
+}
+
+watch(locale, () => {
+  refreshLocale();
 });
 
 function loadCountryData() {
@@ -186,25 +236,16 @@ function loadCountryData() {
     attack_type: currentAction.value,
   })
     .then((res) => {
-      const resdata = res.data;
+      const resdata = res.data as CountryDatum[] | null;
       if (resdata == null) {
+        rawCountryData = [];
         mapOptions.series[0].data = [];
         mapOptions.visualMap.max = 0;
         map?.setOption(mapOptions);
-      } else {
-        let maxValue = 0;
-        resdata.forEach((item: { value: number }) => {
-          if (item.value > maxValue) {
-            maxValue = item.value;
-          }
-        });
-        mapOptions.series[0].data = resdata;
-        mapOptions.visualMap.max = maxValue;
-        map?.setOption(mapOptions);
-
-        // 赋值词云部分
-        wordCloudChartsInfo.wordCloudOptions.series[0].data = resdata;
+        wordCloudChartsInfo.wordCloudOptions.series[0].data = [];
         wordCloudChartsInfo.wordCloudEchart?.setOption(wordCloudChartsInfo.wordCloudOptions);
+      } else {
+        applyCountryData(resdata);
       }
     })
     .catch((e: Error) => {
@@ -217,18 +258,34 @@ function initEcharts() {
   initWordCloud();
 }
 
+function handleMapResize() {
+  map?.resize();
+}
+
+function handleWordCloudResize() {
+  wordCloudChartsInfo.wordCloudEchart?.resize();
+}
+
+function initMapChart() {
+  const el = document.getElementById('countryMap');
+  if (!el) return;
+  if (map) {
+    map.dispose();
+    map = null;
+  }
+  const myChart = echarts.init(el);
+  map = myChart;
+  myChart.setOption(mapOptions);
+}
+
 // 初始化世界地图
 function initWorldMap() {
   echarts.registerMap('world', {
     geoJSON: worldMap as any,
   } as any);
-  const myChart = echarts.init(document.getElementById('countryMap'));
-  map = myChart;
-  myChart.setOption(mapOptions);
+  initMapChart();
   // 随着屏幕大小调节图表
-  window.addEventListener('resize', () => {
-    myChart.resize();
-  });
+  window.addEventListener('resize', handleMapResize);
 }
 
 // 初始化词云
@@ -237,9 +294,7 @@ function initWordCloud() {
   wordCloudChartsInfo.wordCloudEchart = echarts.init(echartDom);
   wordCloudChartsInfo.wordCloudEchart.setOption(wordCloudChartsInfo.wordCloudOptions);
 
-  window.addEventListener('resize', () => {
-    wordCloudChartsInfo.wordCloudEchart?.resize();
-  });
+  window.addEventListener('resize', handleWordCloudResize);
 }
 </script>
 

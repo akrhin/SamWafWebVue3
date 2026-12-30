@@ -46,7 +46,7 @@
                   class="preset-tag"
                   @click="togglePresetRule(rule)"
                 >
-                  {{ rule }}
+                  {{ presetRuleLabel(rule) }}
                 </t-tag>
               </div>
               <t-textarea
@@ -87,7 +87,7 @@
                   {{ item.message_data }}
                   <span v-if="(item.message_count || 1) > 1" class="msg-count">{{ item.message_count }}</span>
                 </p>
-                <p class="msg-type">{{ item.message_type }}</p>
+                <p class="msg-type">{{ messageTypeLabel(item.message_type) }}</p>
               </div>
               <p class="msg-time">{{ item.message_datetime }}</p>
               <template #action>
@@ -136,11 +136,16 @@ import { MessagePlugin } from 'tdesign-vue-next';
 import { NotificationIcon, SettingIcon } from 'tdesign-icons-vue-next';
 
 import { get_detail_by_item_api, edit_system_config_by_item_api } from '@/apis/systemconfig';
-import { useNotificationStore } from '@/store/modules/notification';
+import { messageTypeLabelKey, useNotificationStore } from '@/store/modules/notification';
 import type { NotificationMsg } from '@/store/modules/notification';
 
-const { t } = useI18n();
+const { t, te } = useI18n();
 const notificationStore = useNotificationStore();
+
+function messageTypeLabel(raw: string) {
+  const key = messageTypeLabelKey(raw);
+  return key && te(key) ? t(key) : raw;
+}
 
 const isNoticeVisible = ref(false);
 // 为空表示「跟随默认规则」，用户手点过之后才固定下来
@@ -152,6 +157,21 @@ const savingSettings = ref(false);
 const guardNoticeEnable = ref(true);
 const guardNoticeExcludeRules = ref('');
 const presetExcludeRules = ['IP黑名单', 'URL黑名单', 'CC', '爬虫', 'SQL注入', 'XSS', '敏感词', '防盗链'];
+const presetRuleLabelKeys: Record<string, string> = {
+  'IP黑名单': 'page.notice.guard_preset_ip_blacklist',
+  'URL黑名单': 'page.notice.guard_preset_url_blacklist',
+  CC: 'page.notice.guard_preset_cc',
+  爬虫: 'page.notice.guard_preset_spider',
+  SQL注入: 'page.notice.guard_preset_sqli',
+  XSS: 'page.notice.guard_preset_xss',
+  敏感词: 'page.notice.guard_preset_sensitive',
+  防盗链: 'page.notice.guard_preset_hotlink',
+};
+
+function presetRuleLabel(rule: string) {
+  const key = presetRuleLabelKeys[rule];
+  return key ? t(key) : rule;
+}
 
 const unreadMsg = computed(() => notificationStore.unreadMsg);
 const guardMsg = computed(() => notificationStore.guardMsg);

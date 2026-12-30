@@ -18,7 +18,7 @@
         <div style="flex: 1">
           <t-table :data="spiderPieData" :columns="columns" row-key="name" size="small" :pagination="{ pageSize: 5 }">
             <template #name="{ row }">
-              {{ row.name }}
+              {{ guestDisplayLabel(row.name) }}
             </template>
             <template #value="{ row }">
               {{ row.value }}
@@ -45,6 +45,7 @@ import { CanvasRenderer } from 'echarts/renderers';
 
 import { wafAnalysisSpider } from '@/apis/analysis';
 import { NowDate } from '@/utils/date';
+import { guestDisplayLabel, hostDisplayLabel } from '@/utils/wafLabels';
 import { allhost } from '@/apis/host';
 
 echarts.use([PieChart, LineChart, TooltipComponent, LegendComponent, GridComponent, TitleComponent, CanvasRenderer]);
@@ -86,11 +87,16 @@ function loadHostList() {
     allhost()
       .then((res) => {
         if (res.code === 0) {
-          hostOptions.value = res.data || [];
+          const list = (res.data || []) as { label?: string; value?: string; pre_host?: string }[];
+          hostOptions.value = list.map((item) => ({
+            label: hostDisplayLabel(item.label || ''),
+            value: item.value || '',
+            pre_host: item.pre_host,
+          }));
 
-          for (let i = 0; i < hostOptions.value.length; i++) {
-            // 如果找到"全局网站:0"，则设置为默认选择
-            if (hostOptions.value[i].label === '全局网站:0') {
+          for (let i = 0; i < list.length; i++) {
+            // 如果找到"全局网站:0"，则设置为默认选择（pre_host 不随语言本地化，label 仅作旧后端回退）
+            if (list[i].pre_host === '全局网站:0' || list[i].label === '全局网站:0') {
               selectedHost.value = hostOptions.value[i].value;
               globalHost.value = hostOptions.value[i].value;
             }
@@ -131,7 +137,7 @@ function fetchData() {
         totalPV.value = resdata.reduce((sum, item) => sum + item.value, 0);
 
         // 计算爬虫访问量（除了"正常访客"外都是爬虫）
-        spiderPV.value = resdata.filter((item) => item.name !== '正常访客').reduce((sum, item) => sum + item.value, 0);
+        spiderPV.value = resdata.filter((item) => !isNormalGuest(item.name)).reduce((sum, item) => sum + item.value, 0);
 
         // 计算爬虫占比
         spiderPercent.value = totalPV.value > 0 ? Math.round((spiderPV.value / totalPV.value) * 100) : 0;
@@ -145,6 +151,10 @@ function fetchData() {
       console.log(e);
       MessagePlugin.error(t('page.analysis.analysis_spider.data_failed'));
     });
+}
+
+function isNormalGuest(name: string): boolean {
+  return name === '正常访客' || name === guestDisplayLabel('正常访客');
 }
 
 function showEcarts() {
@@ -170,7 +180,7 @@ function showEcarts() {
         name: t('page.analysis.analysis_spider.chart_source'),
         type: 'pie',
         radius: '50%',
-        data: spiderPieData.value,
+        data: spiderPieData.value.map((item) => ({ name: guestDisplayLabel(item.name), value: item.value })),
         emphasis: {
           itemStyle: {
             shadowBlur: 10,

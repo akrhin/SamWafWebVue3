@@ -449,12 +449,23 @@
           @filter-change="onFilterChange"
         >
           <template #action="{ row }">
-            <t-tag v-if="row.action === '放行'" shape="round" theme="success">{{ actionLabel(row.action) }}</t-tag>
-            <t-tag v-if="row.action === '阻止'" shape="round" theme="danger">{{ actionLabel(row.action) }}</t-tag>
-            <t-tag v-if="row.action === '禁止'" shape="round" theme="warning">{{ actionLabel(row.action) }}</t-tag>
+            <t-tag v-if="actionTagVisible(row)" shape="round" :theme="actionTheme(row.action, row.action_code)">
+              {{ actionDisplayLabel(row.action, row.action_code) }}
+            </t-tag>
           </template>
           <template #rule="{ row }">
-            <t-tag v-if="row.rule !== ''" shape="round" theme="primary" variant="outline">{{ row.rule }}</t-tag>
+            <t-tag v-if="ruleRawValue(row) !== ''" shape="round" theme="primary" variant="outline">
+              {{ ruleDisplayLabel(row.rule, row.rule_raw) }}
+            </t-tag>
+          </template>
+          <template #guest_identification="{ row }">
+            <span>{{ guestDisplayLabel(row.guest_identification) }}</span>
+          </template>
+          <template #status="{ row }">
+            <span>{{ statusDisplayLabel(row.status) }}</span>
+          </template>
+          <template #country="{ row }">
+            <span>{{ countryDisplayName(row.country || '', row.country_code) }}</span>
           </template>
           <template #log_only_mode="{ row }">
             <t-tag :theme="row.log_only_mode == '1' ? 'danger' : 'success'" variant="light-outline">
@@ -728,6 +739,17 @@ import { get_ui_preference_api, save_ui_preference_api } from '@/apis/uipreferen
 import { ConvertStringToUnix, ConvertUnixToDate, NowDate } from '@/utils/date';
 import LogExportDialog from './components/LogExportDialog.vue';
 import { getOnlineUrl } from '@/utils/usuallytool';
+import { countryDisplayName } from '@/utils/countryNames';
+import {
+  actionDisplayLabel,
+  actionFilterValue,
+  actionTheme,
+  guestDisplayLabel,
+  hostDisplayLabel,
+  ruleDisplayLabel,
+  ruleRawValue,
+  statusDisplayLabel,
+} from '@/utils/wafLabels';
 import { useAttackLogStore } from '@/store/modules/attacklog';
 
 // 点列表里的 IP 直接开归属查询，省得用户复制粘贴
@@ -791,15 +813,10 @@ const action_options = computed(() => [
   { label: t('common.defense_status.forbid'), value: '禁止' },
 ]);
 
-const ACTION_LABEL_KEYS: Record<string, string> = {
-  阻止: 'common.defense_status.stop',
-  放行: 'common.defense_status.pass',
-  禁止: 'common.defense_status.forbid',
-};
-
-function actionLabel(action: string): string {
-  const key = ACTION_LABEL_KEYS[action];
-  return key ? t(key) : action;
+function actionTagVisible(row: Record<string, any>): boolean {
+  const value = actionFilterValue(row);
+  if (!value) return false;
+  return !(value.toLowerCase() === 'other' && !String(row?.action ?? '').trim());
 }
 
 const method_options = computed(() => [
@@ -940,7 +957,7 @@ function handleAiMark(row: Record<string, any>, value: string) {
     host_code: row.host_code,
     mark,
     attack_type: attackType,
-    rule: row.rule,
+    rule: ruleRawValue(row),
     src_ip: row.src_ip,
     url: row.url,
   })
@@ -1371,7 +1388,7 @@ function persistColumnConfigLocalSafe(columns: string[], knownKeys: string[]) {
   try {
     persistColumnConfigLocal(columns, knownKeys);
   } catch (e) {
-    console.warn('写入本地列配置缓存失败（不影响使用）:', e);
+    console.warn(t('fe.waf.attack.column_cache_write_failed'), e);
   }
 }
 
@@ -1469,7 +1486,7 @@ function loadColumnConfigFromServer() {
   get_ui_preference_api({ pref_name: COLUMN_PREF_NAME })
     .then((res: any) => {
       if (res.code !== 0) {
-        console.warn('获取服务端列配置失败:', res.msg);
+        console.warn(t('common.column_config_load_failed'), res.msg);
         return;
       }
       if (res.data && res.data.id && res.data.pref_json) {
@@ -1488,7 +1505,7 @@ function loadColumnConfigFromServer() {
     })
     .catch((err) => {
       // 接口不可用（如后端为老版本）时保持本地缓存结果，不打扰用户
-      console.warn('获取服务端列配置异常:', err);
+      console.warn(t('common.column_config_load_failed'), err);
     });
 }
 
@@ -1504,7 +1521,7 @@ function saveColumnConfig(successMsgKey?: string) {
       MessagePlugin.success(t(successKey));
     })
     .catch((error) => {
-      console.warn('同步列配置到服务端失败:', error);
+      console.warn(t('common.column_config_sync_failed'), error);
       MessagePlugin.warning(t('common.column_config_sync_failed'));
     });
 }
@@ -1758,10 +1775,10 @@ function loadHostList() {
           const hostOptions = res.data;
           const realHosts: Array<{ value: string; label: string }> = [];
           for (let i = 0; i < hostOptions.length; i++) {
-            host_dic[hostOptions[i].value] = hostOptions[i].label;
+            host_dic[hostOptions[i].value] = hostDisplayLabel(hostOptions[i].label);
             host_nickname_dic[hostOptions[i].value] = hostOptions[i].nickname || '';
             if (hostOptions[i].global_host !== 1) {
-              realHosts.push({ value: hostOptions[i].value, label: hostOptions[i].label });
+              realHosts.push({ value: hostOptions[i].value, label: hostDisplayLabel(hostOptions[i].label) });
             }
           }
           realHostOptions.value = realHosts;
@@ -2010,7 +2027,7 @@ function loadLogConfig() {
         return { key, success: true };
       })
       .catch((err) => {
-        console.error(`加载配置项 ${key} 失败:`, err);
+        console.error(t('fe.waf.attack.config_item_load_failed', { key }), err);
         return { key, success: false };
       });
   });
@@ -2019,7 +2036,7 @@ function loadLogConfig() {
     const failedItems = results.filter((r) => !r.success);
     syncLogFoldModeFromConfig();
     if (failedItems.length > 0) {
-      console.warn('部分配置项加载失败:', failedItems);
+      console.warn(t('fe.waf.attack.config_items_partial_failed'), failedItems);
     }
   });
   wafStatSysinfoapi({})
@@ -2088,7 +2105,7 @@ function saveLogConfig() {
         title: item.title,
         options: item.options || '',
       }).catch((err) => {
-        console.error(`保存配置项 ${key} 失败:`, err);
+        console.error(t('fe.waf.attack.config_item_save_failed', { key }), err);
         throw err;
       });
     }
@@ -2101,7 +2118,7 @@ function saveLogConfig() {
       getList('');
     })
     .catch((e) => {
-      console.error('保存日志配置失败', e);
+      console.error(t('common.tips.save_failed'), e);
       MessagePlugin.error(t('common.tips.save_failed'));
     })
     .finally(() => {
@@ -2119,7 +2136,7 @@ function handleIPExtractIssue() {
       }
     })
     .catch((err) => {
-      console.error('获取IP提取配置失败:', err);
+      console.error(t('fe.waf.attack.ip_extract_config_load_failed'), err);
     });
 }
 

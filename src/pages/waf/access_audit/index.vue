@@ -81,7 +81,7 @@
             <t-tag v-else theme="danger" variant="light">{{ t('page.access.audit.result_fail') }}</t-tag>
           </template>
           <template #location="{ row }">
-            <span>{{ [row.country, row.city].filter(Boolean).join(' ') || '-' }}</span>
+            <span>{{ locationText(row) }}</span>
           </template>
           <template #account_name="{ row }">
             {{ actorLabel(row) }}
@@ -135,6 +135,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { countryDisplayName } from '@/utils/countryNames';
 import { useRoute } from 'vue-router';
 import type { PageInfo, TableProps } from 'tdesign-vue-next';
 import { wafAccessAuditListApi } from '@/apis/access';
@@ -229,6 +230,12 @@ function initialFilters() {
 }
 
 const { t, te } = useI18n();
+
+// 国家名按当前语言显示；旧后端给中文国名、新后端可能带 country_code，都统一走这里
+function locationText(row: Record<string, any>) {
+  const country = countryDisplayName(String(row.country || ''), row.country_code || row.countryCode);
+  return [country, row.city].filter(Boolean).join(' ') || '-';
+}
 const route = useRoute();
 
 const dataLoading = ref(false);

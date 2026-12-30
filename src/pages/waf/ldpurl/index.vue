@@ -15,7 +15,7 @@
           <t-form :data="searchformData" :label-width="80" layout="inline" colon :style="{ marginBottom: '8px' }">
             <t-form-item :label="t('page.ldpurl.label_website')" name="host_code">
               <t-select v-model="searchformData.host_code" clearable filterable :style="{ width: '150px' }">
-                <t-option v-for="(item, index) in host_dic" :key="index" :value="index" :label="item">
+                <t-option v-for="(item, index) in host_dic" :key="index" :value="index" :label="hostDisplayLabel(item)">
                   {{ item }}
                 </t-option>
               </t-select>
@@ -46,7 +46,7 @@
           @select-change="rehandleSelectChange"
         >
           <template #host_code="{ row }">
-            <span>{{ host_dic[row.host_code] }}</span>
+            <span>{{ hostDisplayLabel(host_dic[row.host_code] || '') }}</span>
           </template>
 
           <template #op="slotProps">
@@ -61,7 +61,7 @@
       <t-form :data="formData" :rules="rules" :label-width="100" @submit="onSubmit">
         <t-form-item :label="t('page.ldpurl.label_website')" name="host_code">
           <t-select v-model="formData.host_code" clearable filterable :style="{ width: '480px' }">
-            <t-option v-for="(item, index) in host_dic" :key="index" :value="index" :label="item">
+            <t-option v-for="(item, index) in host_dic" :key="index" :value="index" :label="hostDisplayLabel(item)">
               {{ item }}
             </t-option>
           </t-select>
@@ -90,7 +90,7 @@
       <t-form :data="formEditData" :rules="rules" :label-width="100" @submit="onSubmitEdit">
         <t-form-item :label="t('page.ldpurl.label_website')" name="host_code">
           <t-select v-model="formEditData.host_code" clearable :style="{ width: '480px' }">
-            <t-option v-for="(item, index) in host_dic" :key="index" :value="index" :label="item">
+            <t-option v-for="(item, index) in host_dic" :key="index" :value="index" :label="hostDisplayLabel(item)">
               {{ item }}
             </t-option>
           </t-select>
@@ -146,6 +146,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { hostDisplayLabel } from '@/utils/wafLabels';
 import { MessagePlugin, type FormProps, type PageInfo, type TableProps } from 'tdesign-vue-next';
 import { getOnlineUrl } from '@/utils/usuallytool';
 import { allhost } from '@/apis/host';

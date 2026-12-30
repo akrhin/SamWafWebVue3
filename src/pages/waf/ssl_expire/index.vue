@@ -34,14 +34,17 @@
             <span v-if="row.expiration_info !== ''"> {{ row.valid_to }} </span>
             <span v-if="isIpAddress(row.domain)">
               <!-- IP证书：小于3天显示红色警告，大于3天显示绿色 -->
-              <span v-if="row.expiration_day > 0 && row.expiration_day < 3" style="color: red"> {{ row.expiration_info }} </span>
-              <span v-if="row.expiration_day >= 3" style="color: green"> {{ row.expiration_info }} </span>
+              <span v-if="row.expiration_day > 0 && row.expiration_day < 3" style="color: red"> {{ sslText(row) }} </span>
+              <span v-if="row.expiration_day >= 3" style="color: green"> {{ sslText(row) }} </span>
             </span>
             <span v-else>
               <!-- 域名证书：小于30天显示红色警告，大于30天显示绿色 -->
-              <span v-if="row.expiration_day > 0 && row.expiration_day < 30" style="color: red"> {{ row.expiration_info }} </span>
-              <span v-if="row.expiration_day >= 30" style="color: green"> {{ row.expiration_info }} </span>
+              <span v-if="row.expiration_day > 0 && row.expiration_day < 30" style="color: red"> {{ sslText(row) }} </span>
+              <span v-if="row.expiration_day >= 30" style="color: green"> {{ sslText(row) }} </span>
             </span>
+          </template>
+          <template #visit_log="{ row }">
+            <span>{{ visitLogText(row.visit_log) }}</span>
           </template>
           <template #op="slotProps">
             <a class="t-button-link" @click="handleClickEdit(slotProps)">{{ t('common.edit') }}</a>
@@ -110,8 +113,21 @@ import {
   wafSslExpireSyncHostApi,
 } from '@/apis/ssl_expire';
 import { getOnlineUrl } from '@/utils/usuallytool';
+import { formatSslExpiration } from '@/utils/wafLabels';
 
 const { t } = useI18n();
+
+// 证书到期文案：旧后端给 "还有 N 天到期"/"已过期 N 天"，新后端给本地化串或 days_left
+function sslText(row: Record<string, any>) {
+  return formatSslExpiration({ ...row, ssl_expiration_info: row.expiration_info ?? '' });
+}
+
+// 旧后端把中文连接失败前缀写进了 visit_log，展示层补翻译；其余原文保留
+function visitLogText(raw: any) {
+  const s = String(raw ?? '').trim();
+  const m = s.match(/^无法连接到主机\s+(.+)$/);
+  return m ? t('fe.ssl.connect_failed', { target: m[1] }) : s;
+}
 
 const INITIAL_DATA = {
   domain: '',

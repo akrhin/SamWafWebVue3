@@ -135,6 +135,28 @@
           />
         </t-tooltip>
       </t-form-item>
+
+      <t-form-item :label="t('fe.ui.captcha.capjs_info_title_ru')">
+        <t-tooltip :content="t('fe.ui.captcha.capjs_info_title_ru_tips')" placement="top" :overlay-style="{ width: '200px' }" show-arrow>
+          <t-input
+            v-model="localCaptchaConfig.cap_js_config.infoTitle.ru"
+            :style="{ width: '300px' }"
+            :placeholder="t('fe.ui.captcha.capjs_info_title_ru_placeholder')"
+            @change="updateParent"
+          />
+        </t-tooltip>
+      </t-form-item>
+
+      <t-form-item :label="t('fe.ui.captcha.capjs_info_text_ru')">
+        <t-tooltip :content="t('fe.ui.captcha.capjs_info_text_ru_tips')" placement="top" :overlay-style="{ width: '200px' }" show-arrow>
+          <t-textarea
+            v-model="localCaptchaConfig.cap_js_config.infoText.ru"
+            :style="{ width: '400px' }"
+            :placeholder="t('fe.ui.captcha.capjs_info_text_ru_placeholder')"
+            @change="updateParent"
+          />
+        </t-tooltip>
+      </t-form-item>
     </div>
 
     <!-- 触发来源区：开关只是众多来源之一，不是总闸 -->
@@ -162,7 +184,9 @@ const emit = defineEmits<{ (e: 'update', config: Record<string, any>): void }>()
 
 const { t } = useI18n();
 
-const localCaptchaConfig = ref<Record<string, any>>({ cap_js_config: { infoTitle: {}, infoText: {} } });
+const localCaptchaConfig = ref<Record<string, any>>({
+  cap_js_config: { infoTitle: { zh: '', en: '', ru: '' }, infoText: { zh: '', en: '', ru: '' } },
+});
 
 watch(
   () => props.captchaConfig,
@@ -179,9 +203,28 @@ watch(
         challengeSize: 32,
         challengeDifficulty: 4,
         expiresMs: 600000,
-        infoTitle: { zh: '验证码验证', en: 'Captcha Verification' },
-        infoText: { zh: '请完成以下验证以继续访问', en: 'Please complete the following verification to continue' },
+        infoTitle: { zh: '验证码验证', en: 'Captcha Verification', ru: 'Проверка безопасности' },
+        infoText: {
+          zh: '请完成以下验证以继续访问',
+          en: 'Please complete the following verification to continue',
+          ru: 'Пожалуйста, пройдите проверку, чтобы продолжить',
+        },
       };
+    } else {
+      if (!copy.cap_js_config.infoTitle) {
+        copy.cap_js_config.infoTitle = { zh: '验证码验证', en: 'Captcha Verification', ru: 'Проверка безопасности' };
+      } else if (copy.cap_js_config.infoTitle.ru === undefined || copy.cap_js_config.infoTitle.ru === null) {
+        copy.cap_js_config.infoTitle.ru = '';
+      }
+      if (!copy.cap_js_config.infoText) {
+        copy.cap_js_config.infoText = {
+          zh: '请完成以下验证以继续访问',
+          en: 'Please complete the following verification to continue',
+          ru: 'Пожалуйста, пройдите проверку, чтобы продолжить',
+        };
+      } else if (copy.cap_js_config.infoText.ru === undefined || copy.cap_js_config.infoText.ru === null) {
+        copy.cap_js_config.infoText.ru = '';
+      }
     }
     localCaptchaConfig.value = copy;
   },

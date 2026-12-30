@@ -224,7 +224,7 @@ export function getPieChartDataSet({
     },
     series: [
       {
-        name: '占比',
+        name: t('fe.dashboard.share'),
         type: 'pie',
         radius: ['58%', '74%'],
         center: ['50%', '46%'],

@@ -54,7 +54,7 @@
               >{{ t('page.iplocation.used_format') }}{{ testResult.used_format }}</t-tag
             >
           </div>
-          <span class="result-item"><strong>{{ t('page.iplocation.country') }}：</strong>{{ testResult.country || '-' }}</span>
+          <span class="result-item"><strong>{{ t('page.iplocation.country') }}：</strong>{{ testCountry }}</span>
           <span class="result-item"><strong>{{ t('page.iplocation.province') }}：</strong>{{ testResult.province || '-' }}</span>
           <span class="result-item"><strong>{{ t('page.iplocation.city') }}：</strong>{{ testResult.city || '-' }}</span>
           <span class="result-item"><strong>{{ t('page.iplocation.isp') }}：</strong>{{ testResult.isp || '-' }}</span>
@@ -234,7 +234,7 @@
       <t-table v-else :data="upgradeInfo.files" :columns="fileColumns" bordered hover size="small" row-key="key">
         <!-- 数据库：名称 + 覆盖的 IP 类型。许可证对选库没有帮助，挪进 help-block -->
         <template #db="{ row }">
-          <div style="font-weight: 500">{{ row.desc }}</div>
+          <div style="font-weight: 500">{{ fileDesc(row) }}</div>
           <div style="margin-top: 3px">
             <t-tag size="small" variant="light" theme="default">{{ ipTypeText(row.ip_type) }}</t-tag>
           </div>
@@ -389,8 +389,9 @@ import {
   testIPLookupApi,
 } from '@/apis/iplocation';
 import { getBaseUrl } from '@/utils/usuallytool';
+import { countryDisplayName } from '@/utils/countryNames';
 
-const { t } = useI18n();
+const { t, te } = useI18n();
 
 const status = ref<Record<string, any>>({
   ipv4_source: '',
@@ -635,6 +636,18 @@ function runRows(proto: string) {
   }
   rows.push({ label: t('page.iplocation.load_time'), value: s[`${proto}_load_time`] || '-' });
   return rows;
+}
+
+const testCountry = computed(() =>
+  testResult.value?.country
+    ? countryDisplayName(String(testResult.value.country), testResult.value.country_code || testResult.value.countryCode)
+    : '-',
+);
+
+// 数据库名称按稳定 key 查前端字典；后端已本地化或未知 key 时用原 desc
+function fileDesc(row: Record<string, any>) {
+  const key = row.key ? `fe.iplocation.files.${row.key}` : '';
+  return key && te(key) ? t(key) : row.desc;
 }
 
 // ---- 用途列：把配置态和运行态摊到文件表里 ----

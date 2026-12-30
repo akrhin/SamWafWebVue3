@@ -50,9 +50,11 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { ipTagDisplayLabel, ruleCategory } from '@/utils/wafLabels';
 
 interface RawTag {
   ip_tag: string;
+  ip_tag_raw?: string;
   cnt?: number | string;
 }
 interface CatTag {
@@ -81,42 +83,20 @@ const { t } = useI18n();
 // 命中不了任何前缀/关键字的（比如用户自定义规则的标题）统一落到「其他」。
 const CATEGORY_ORDER = ['attack', 'owasp', 'list', 'other', 'pass'];
 
-const ATTACK_KEYWORDS = [
-  'SQL注入',
-  'XSS',
-  'RCE',
-  '目录穿越',
-  '敏感词检测',
-  '扫描工具',
-  'CSRF',
-  '防盗链',
-  '插件拦截',
-  '频次访问限制',
-  '网页防篡改',
-  '静态文件安全检查',
-];
-const PASS_KEYWORDS = ['验证通过', 'ACME证书校验'];
-
-function categoryOf(tag: string) {
-  if (tag === '正常' || tag.indexOf('自定义规则放行') === 0) return 'pass';
-  if (PASS_KEYWORDS.some((word) => tag.indexOf(word) >= 0)) return 'pass';
-  if (tag.indexOf('OWASP:') === 0) return 'owasp';
-  if (tag.indexOf('黑名单') >= 0 || tag.indexOf('白名单') >= 0 || tag.indexOf('威胁情报IP') >= 0) return 'list';
-  if (ATTACK_KEYWORDS.some((word) => tag.indexOf(word) >= 0)) return 'attack';
-  return 'other';
-}
-
 // 按触发次数倒序，次数相同的按标签名稳定排序。
 // ip_tags 不再记「正常」标签：一个只放行过的 IP 标签列表是空的，
 // 合成一个「正常」芯片兜底，不然放行榜的标签列会整列空白。
 const sortedTags = computed<CatTag[]>(() => {
   const list = (props.tags || [])
-    .filter((item) => item && item.ip_tag)
-    .map((item) => ({
-      ip_tag: item.ip_tag,
-      cnt: Number(item.cnt) || 0,
-      cat: categoryOf(item.ip_tag),
-    }))
+    .filter((item) => item && (item.ip_tag_raw || item.ip_tag))
+    .map((item) => {
+      const raw = item.ip_tag_raw || item.ip_tag;
+      return {
+        ip_tag: ipTagDisplayLabel(raw),
+        cnt: Number(item.cnt) || 0,
+        cat: ruleCategory(raw),
+      };
+    })
     .sort((a, b) => b.cnt - a.cnt || a.ip_tag.localeCompare(b.ip_tag));
   if (list.length === 0 && Number(props.count) > 0) {
     return [{ ip_tag: t('dashboard.ip_rank.tag_normal'), cnt: Number(props.count), cat: 'pass' }];

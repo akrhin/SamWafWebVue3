@@ -21,7 +21,7 @@
             @change="onSearch"
           >
             <t-option :value="''" :label="t('page.ccrule.filter_host_all')" />
-            <t-option v-for="h in filteredHosts" :key="h.value" :value="h.value" :label="h.label" />
+            <t-option v-for="h in filteredHosts" :key="h.value" :value="h.value" :label="hostDisplayLabel(h.label)" />
           </t-select>
           <t-button theme="primary" @click="onClickAdd">{{ t('page.ccrule.add_rule') }}</t-button>
           <t-button variant="outline" @click="banIPListVisible = true">{{ t('page.cc.show_cc_ban_ip') }}</t-button>
@@ -144,7 +144,7 @@
         <t-form :data="formData" :rules="formRules" :label-width="130" @submit="onSubmit">
           <t-form-item :label="t('page.ccrule.label_host')" name="host_code">
             <t-select v-model="formData.host_code" :style="{ width: '480px' }" filterable @change="loadFormCaptcha">
-              <t-option v-for="h in hosts" :key="h.value" :value="h.value" :label="h.label" />
+              <t-option v-for="h in hosts" :key="h.value" :value="h.value" :label="hostDisplayLabel(h.label)" />
             </t-select>
           </t-form-item>
           <t-form-item :label="t('page.ccrule.label_rule_name')" name="rule_name">
@@ -301,7 +301,7 @@
                   <span class="v">{{ t('page.ccrule.captcha_global_none') }}</span>
                 </div>
                 <div v-for="s in formCaptchaSites" :key="s.host_code" class="cc-captcha-site">
-                  <span class="n" :title="s.host_name">{{ s.host_name || s.host_code }}</span>
+                  <span class="n" :title="hostDisplayLabel(s.host_name)">{{ hostDisplayLabel(s.host_name) || s.host_code }}</span>
                   <span class="p">{{ sitePathsText(s) }}</span>
                   <a class="t-button-link" @click="goCaptchaSetting(s.host_code)">
                     {{ t('page.ccrule.captcha_box_goto') }} ›
@@ -412,6 +412,7 @@ import CcHitsBoard from './component/hits/index.vue';
 import CcEmergency from './component/emergency/index.vue';
 import CcConditionEditor from '@/components/cc-condition-editor/index.vue';
 import { allhost, getHostDetail } from '@/apis/host';
+import { hostDisplayLabel } from '@/utils/wafLabels';
 import { allHostGroup } from '@/apis/hostgroup';
 import {
   wafAntiCCRuleListApi,
@@ -594,7 +595,7 @@ const captchaSiteConflicts = computed(() => {
   const out: { name: string; paths: string[] }[] = [];
   formCaptchaSites.value.forEach((s: any) => {
     const hit = conflictPaths(splitPaths(s.exclude_urls));
-    if (hit.length) out.push({ name: s.host_name || s.host_code, paths: hit });
+    if (hit.length) out.push({ name: hostDisplayLabel(s.host_name) || s.host_code, paths: hit });
   });
   return out;
 });
@@ -613,7 +614,8 @@ const hostDict = computed(() => {
   return dict;
 });
 function hostLabel(code: string) {
-  return hostDict.value[code] || code || '-';
+  const raw = hostDict.value[code];
+  return raw ? hostDisplayLabel(raw) : code || '-';
 }
 
 const dimNeedsField = computed(() => ['cookie', 'header', 'query'].indexOf(formData.value.stat_dim) >= 0);

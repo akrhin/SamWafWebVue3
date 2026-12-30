@@ -17,12 +17,12 @@
           <div class="vd-hero-main">
             <div class="vd-hero-title">
               <span class="vd-verdict-label">{{ t('page.visit_log.detail.defense_status_step') }}</span>
-              <span class="vd-verdict">{{ detail_data.action || '—' }}</span>
-              <t-tag v-if="detail_data.rule" class="vd-rule-tag" theme="danger" variant="light" :title="detail_data.rule">
-                {{ t('page.visit_log.detail.rule_hit') }} · {{ detail_data.rule }}
+              <span class="vd-verdict">{{ actionDisplay || '—' }}</span>
+              <t-tag v-if="ruleDisplay" class="vd-rule-tag" theme="danger" variant="light" :title="ruleDisplay">
+                {{ t('page.visit_log.detail.rule_hit') }} · {{ ruleDisplay }}
               </t-tag>
               <t-tag
-                v-if="detail_data.rule && detail_data.log_only_mode != '0'"
+                v-if="ruleDisplay && detail_data.log_only_mode != '0'"
                 :theme="detail_data.log_only_mode == '1' ? 'danger' : 'success'"
                 variant="light-outline"
               >
@@ -33,7 +33,7 @@
             </div>
             <div class="vd-hero-sub">
               <span v-if="detail_data.method" class="vd-method">{{ detail_data.method }}</span>
-              <span class="vd-host">{{ detail_data.host }}</span>
+              <span class="vd-host">{{ hostDisplayLabel(detail_data.host || '') }}</span>
               <span class="vd-path" :title="detail_data.url">{{ detail_data.url || '/' }}</span>
             </div>
             <div class="vd-hero-meta">
@@ -437,7 +437,7 @@
     <quick-allow-field-dialog
       v-model:visible="quickAllowDialogVisible"
       :host-code="detail_data.host_code || ''"
-      :host-name="detail_data.host || ''"
+      :host-name="hostDisplayLabel(detail_data.host || '')"
       :req-uuid="detail_data.req_uuid || ''"
       :raw-url="detail_data.url || ''"
       :match-detail="parsedMatchDetail || {}"
@@ -446,11 +446,11 @@
     <quick-skip-module-dialog
       v-model:visible="quickSkipDialogVisible"
       :host-code="detail_data.host_code || ''"
-      :host-name="detail_data.host || ''"
+      :host-name="hostDisplayLabel(detail_data.host || '')"
       :raw-url="detail_data.url || ''"
       :raw-method="detail_data.method || ''"
       :raw-header="detail_data.header || ''"
-      :rule-title="detail_data.rule || ''"
+      :rule-title="ruleRaw || detail_data.rule || ''"
       :match-module="(parsedMatchDetail && parsedMatchDetail.module) || ''"
     />
   </div>
@@ -471,6 +471,15 @@ import {
 } from 'tdesign-icons-vue-next';
 
 import bus from '@/utils/bus';
+import { countryDisplayName } from '@/utils/countryNames';
+import {
+  actionDisplayLabel,
+  actionKind,
+  hostDisplayLabel,
+  ruleDisplayLabel,
+  ruleRawValue,
+  statusDisplayLabel,
+} from '@/utils/wafLabels';
 import { geWebLogDetail, getHeaderCopyDetail } from '@/apis/waflog/attacklog';
 import { wafIPBlockAddApi } from '@/apis/ipblock';
 import { edit_system_config_api, get_detail_by_item_api } from '@/apis/systemconfig';
@@ -566,30 +575,33 @@ const payloadMissing = computed(() => {
   const d = detail_data.value || {};
   return !d.header && !d.cookies && !d.body && !d.post_form && !d.res_header && !d.res_body;
 });
+const ruleRaw = computed(() => ruleRawValue(detail_data.value));
+const ruleDisplay = computed(() => ruleDisplayLabel(detail_data.value.rule, detail_data.value.rule_raw));
+const actionDisplay = computed(() => actionDisplayLabel(detail_data.value.action, detail_data.value.action_code));
+const actionKindValue = computed(() => actionKind(detail_data.value.action, detail_data.value.action_code));
 const isOwaspRule = computed(() => {
-  const rule = detail_data.value.rule || '';
+  const rule = ruleRaw.value || detail_data.value.rule || '';
   return rule.startsWith('OWASP:');
 });
 const owaspRuleId = computed(() => {
-  const rule = detail_data.value.rule || '';
+  const rule = ruleRaw.value || detail_data.value.rule || '';
   const m = rule.match(/^OWASP:(\d+)/);
   return m ? m[1] : '';
 });
 const isOwaspRuleZero = computed(() => isOwaspRule.value && owaspRuleId.value === '0');
 const canQuickSkipModule = computed(() => {
-  const a = detail_data.value.action || '';
   const hostCode = detail_data.value.host_code || '';
-  return !!hostCode && (a === '阻止' || a === '禁止');
+  return !!hostCode && (actionKindValue.value === 'block' || actionKindValue.value === 'forbid');
 });
 // 防御动作 → 语义色。action 的完整取值来自后端 web_logs.ACTION，共 5 种：
 // 放行（通过全部检测正常代理）、通过（日志创建时的初始值，正常完成会被覆写成「放行」，
 // 只有个别提前返回的异常路径会残留）、阻止（检测命中被拦截）、禁止（闸门类拒绝）、
 // 客户端断开（代理过程中访客主动断开）；记录不存在时还可能为空串。
 const verdictTheme = computed(() => {
-  const a = detail_data.value.action || '';
-  if (a === '放行' || a === '通过') return 'success';
-  if (a === '阻止' || a === '禁止') return 'error';
-  if (a === '客户端断开') return 'warning';
+  const kind = actionKindValue.value;
+  if (kind === 'pass') return 'success';
+  if (kind === 'block' || kind === 'forbid') return 'error';
+  if (kind === 'close') return 'warning';
   return 'default';
 });
 const verdictTagTheme = computed(() => (verdictTheme.value === 'error' ? 'danger' : verdictTheme.value));
@@ -602,7 +614,7 @@ const verdictIconComp = computed(() => {
 // 响应状态文案：后端 status 如 "200 OK" / 403 等
 const statusChip = computed(() => {
   const d = detail_data.value;
-  if (d.status) return String(d.status);
+  if (d.status) return statusDisplayLabel(String(d.status));
   if (d.status_code) return String(d.status_code);
   return '';
 });
@@ -620,13 +632,14 @@ const totalCost = computed(() => {
 // 关键指标带
 const kpis = computed<any[]>(() => {
   const d = detail_data.value;
-  const region = [d.country, d.province, d.city].filter(Boolean).join(' ') || '—';
+  const country = countryDisplayName(d.country || '', d.country_code || '');
+  const region = [country, d.province, d.city].filter(Boolean).join(' ') || '—';
   const len = Number(d.content_length) || 0;
   return [
     {
       key: 'action',
       label: t('page.visit_log.detail.defense_status_step'),
-      value: d.action || '—',
+      value: actionDisplay.value || '—',
       theme: verdictTheme.value,
       valueColor: true,
     },
@@ -634,7 +647,7 @@ const kpis = computed<any[]>(() => {
       key: 'status',
       label: t('page.visit_log.response_code'),
       value: d.status_code ? String(d.status_code) : '—',
-      sub: d.status || '',
+      sub: d.status ? statusDisplayLabel(String(d.status)) : '',
       theme: statusTheme.value === 'default' ? 'brand' : statusTheme.value,
       valueColor: true,
     },
@@ -709,13 +722,13 @@ const chainNodes = computed<any[]>(() => {
     },
     {
       title: t('page.visit_log.detail.detection_time'),
-      value: d.rule ? `${t('page.visit_log.detail.rule_hit')}：${d.rule}` : t('page.visit_log.detail.not_hit'),
-      muted: !d.rule,
-      theme: d.rule ? 'error' : 'success',
+      value: ruleDisplay.value ? `${t('page.visit_log.detail.rule_hit')}：${ruleDisplay.value}` : t('page.visit_log.detail.not_hit'),
+      muted: !ruleDisplay.value,
+      theme: ruleDisplay.value ? 'error' : 'success',
     },
     {
       title: t('page.visit_log.detail.defense_status_step'),
-      tag: { text: d.action || '—', theme: verdictTagTheme.value },
+      tag: { text: actionDisplay.value || '—', theme: verdictTagTheme.value },
       theme: verdictTheme.value,
     },
     {

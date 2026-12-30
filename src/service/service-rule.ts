@@ -1,4 +1,7 @@
 // 防御规则编辑器的数据结构模板（与后端 RuleInfo JSON 结构一致）
+import i18n from '@/i18n';
+
+const i18nGlobal = i18n.global as unknown as { t: (key: string, named?: Record<string, any>) => string };
 
 export const RULE = {
   is_manual_rule: '1',
@@ -10,8 +13,9 @@ export const RULE = {
   rule_action_skips: [] as string[],
   rule_base: {
     salience: 10,
-    rule_name: '规则名称',
-    rule_domain_code: '请选择网站',
+    // UI 仍保留输入/选择能力；新建时的默认占位按当前界面语言显示
+    rule_name: i18nGlobal.t('fe.ui.rule.default_name'),
+    rule_domain_code: i18nGlobal.t('fe.ui.rule.select_host'),
   },
   rule_condition: {
     relation_detail: [

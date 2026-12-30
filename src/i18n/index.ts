@@ -12,10 +12,33 @@ export function htmlLang(lang?: string | null): string {
   return 'zh-CN';
 }
 
+export function normalizeLang(value?: string | null): string | null {
+  const v = String(value ?? '')
+    .trim()
+    .toLowerCase()
+    .replace(/_/g, '-');
+  if (v === 'ru' || v.startsWith('ru-')) return 'ru_RU';
+  if (v === 'en' || v.startsWith('en-')) return 'en_US';
+  if (v === 'zh' || v.startsWith('zh-')) return 'zh_CN';
+  return null;
+}
+
+export function initialLang(): string {
+  try {
+    const saved = normalizeLang(localStorage.getItem('lang'));
+    if (saved) return saved;
+    const nav = normalizeLang(navigator.language);
+    if (nav) return nav;
+    return 'en_US';
+  } catch {
+    return 'zh_CN';
+  }
+}
+
 const i18n = createI18n({
   legacy: false,
-  locale: localStorage.getItem('lang') || 'zh_CN',
-  fallbackLocale: { ru_RU: ['en_US'], default: ['zh_CN'] },
+  locale: initialLang(),
+  fallbackLocale: { ru_RU: ['en_US'], default: ['en_US'] },
   // 老语言包存在少量占位符格式差异，关闭编译告警噪音
   missingWarn: false,
   fallbackWarn: false,
@@ -33,10 +56,9 @@ if (typeof document !== 'undefined') {
   });
 }
 
-// 后端本地化接口目前只区分 en/zh；俄语界面先取英文，后续单独支持 ru_RU
+// 后端 NormalizeLang 支持 zh_CN/en_US/ru_RU
 export function backendLang(lang?: string | null): string {
-  const v = String(lang || 'zh_CN');
-  return v.toLowerCase().startsWith('ru') ? 'en_US' : v;
+  return normalizeLang(lang) || 'zh_CN';
 }
 
 export default i18n;

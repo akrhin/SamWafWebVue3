@@ -35,8 +35,8 @@
           <t-form :data="searchformData" :label-width="80" colon layout="inline" :style="{ marginBottom: '8px' }">
             <t-form-item :label="t('page.host.website')" name="code">
               <t-select v-model="searchformData.code" clearable filterable :style="{ width: '200px' }">
-                <t-option v-for="(item, index) in host_dic" :key="index" :value="index" :label="item">
-                  {{ item }}
+                <t-option v-for="(item, index) in host_dic" :key="index" :value="index" :label="hostDisplayLabel(item)">
+                  {{ hostDisplayLabel(item) }}
                 </t-option>
               </t-select>
             </t-form-item>
@@ -521,8 +521,8 @@
       <div class="batch-copy-section">
         <label class="batch-copy-label">{{ t('page.host.batch_copy.source_host') }}：</label>
         <t-select v-model="batchCopyForm.sourceHost" :placeholder="t('page.host.batch_copy.select_source_host')" style="width: 100%">
-          <t-option v-for="item in sourceHostOptions" :key="item.code" :value="item.code" :label="item.host">
-            {{ item.host }}
+          <t-option v-for="item in sourceHostOptions" :key="item.code" :value="item.code" :label="hostDisplayLabel(item.host)">
+            {{ hostDisplayLabel(item.host) }}
           </t-option>
         </t-select>
       </div>
@@ -564,7 +564,7 @@
               class="target-host-checkbox"
               @change="(checked: boolean) => handleTargetHostChange(host.code, checked)"
             >
-              {{ host.host }}
+              {{ hostDisplayLabel(host.host) }}
             </t-checkbox>
           </div>
         </div>
@@ -645,6 +645,7 @@ import { v4 as uuidv4 } from 'uuid';
 
 import { decryptIncoming } from '@/utils/seccrypto';
 import { getOnlineUrl } from '@/utils/usuallytool';
+import { hostDisplayLabel } from '@/utils/wafLabels';
 import { API_HOST } from '@/config/host';
 import { SSL_STATUS } from '@/constants';
 import { export_api } from '@/apis/common';
@@ -859,6 +860,19 @@ const hostAddUrl = `${getOnlineUrl()}/guide/Host.html#_2-新增可被防火墙�
 
 // 主机字典
 const host_dic = ref<Record<string, string>>({});
+const globalHostCodes = ref<Record<string, boolean>>({});
+
+// 旧后端标签是 全局网站:0，新后端可能是翻译后的标签；统一按前缀/翻译值识别全局站点
+function isGlobalHostLabel(raw: any) {
+  const s = String(raw ?? '').trim();
+  if (!s) return false;
+  return (
+    s === '全局网站:0' ||
+    s.startsWith('全局网站') ||
+    s.startsWith(hostDisplayLabel('全局网站:0')) ||
+    /^(Global site|All sites)/i.test(s)
+  );
+}
 
 const confirmBody = computed(() => {
   if (deleteIdx.value > -1) {
@@ -919,7 +933,9 @@ async function copyHostCode(event: MouseEvent) {
 
 /** 批量复制源站点选项（排除全局网站） */
 const sourceHostOptions = computed(() =>
-  Object.keys(host_dic.value).map((code) => ({ code, host: host_dic.value[code] })).filter((item) => item.host !== '全局网站:0'),
+  Object.keys(host_dic.value)
+    .map((code) => ({ code, host: host_dic.value[code] }))
+    .filter((item) => !globalHostCodes.value[item.code] && !isGlobalHostLabel(item.host)),
 );
 
 /** 可用的目标主机列表（排除源主机与全局网站） */
@@ -1574,10 +1590,16 @@ function loadHostList() {
     allhost()
       .then((res) => {
         if (res.code === 0) {
-          const host_options = res.data as { value: string; label: string }[];
+          const host_options = res.data as { value: string; label: string; pre_host?: string; global_host?: number }[];
+          const globalCodes: Record<string, boolean> = {};
           for (let i = 0; i < host_options.length; i++) {
-            host_dic.value[host_options[i].value] = host_options[i].label;
+            const item = host_options[i];
+            host_dic.value[item.value] = item.label;
+            if (item.global_host === 1 || item.pre_host === '全局网站:0' || isGlobalHostLabel(item.label)) {
+              globalCodes[item.value] = true;
+            }
           }
+          globalHostCodes.value = globalCodes;
         }
         resolve();
       })
@@ -2286,7 +2308,7 @@ async function performBatchCopy() {
   } catch (error) {
     batchCopyProgress.status = 'error';
     MessagePlugin.error(t('page.host.batch_copy.copy_failed'));
-    console.error('批量复制失败:', error);
+    console.error('batch copy failed:', error);
   } finally {
     batchCopyLoading.value = false;
   }
@@ -2305,7 +2327,8 @@ async function copyConfigToHost(sourceHost: string, targetHost: string, modules:
 }
 
 function getHostDisplayName(hostCode: string) {
-  return host_dic.value[hostCode] || t('page.host.host_display_none');
+  const raw = host_dic.value[hostCode];
+  return raw ? hostDisplayLabel(raw) : t('page.host.host_display_none');
 }
 
 function closeBatchCopyProgress() {

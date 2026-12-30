@@ -16,11 +16,17 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import process from 'node:process';
+import assert from 'node:assert/strict';
+import * as nodeModule from 'node:module';
 
 const BASE_LOCALE = 'zh_CN';
 const REQUIRED_LOCALES = new Set(['zh_CN', 'en_US']);
 const LOCALE_FILE_RE = /^([a-z]{2,3}_[A-Z]{2})\.js$/;
 const MAX_PRINT = 30;
+const HAN_RE = /[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]/;
+const RAW_DOLLAR_BRACE_RE = /\$\{[^']/;
+const SIMPLE_PLACEHOLDER_RE = /\{([A-Za-z0-9_]+)\}/g;
+const stripTypeScriptTypes = nodeModule.stripTypeScriptTypes;
 
 function parseArgs(argv) {
   const opts = {
@@ -62,14 +68,37 @@ function resolveSubModule(baseDir, spec) {
   throw new Error(`Cannot resolve locale sub-module "${spec}" from ${baseDir}`);
 }
 
+function resolveImport(spec, dir, cache, opts) {
+  if (opts.virtual && Object.prototype.hasOwnProperty.call(opts.virtual, spec)) {
+    return opts.virtual[spec];
+  }
+  let target = spec;
+  if (opts.alias) {
+    for (const [prefix, aliasDir] of Object.entries(opts.alias)) {
+      if (spec.startsWith(prefix)) {
+        target = path.join(aliasDir, spec.slice(prefix.length));
+        break;
+      }
+    }
+  }
+  const resolved = resolveSubModule(dir, target);
+  if (resolved.endsWith('.json')) {
+    return { default: JSON.parse(fs.readFileSync(resolved, 'utf8')) };
+  }
+  return loadLocaleModule(resolved, cache, opts);
+}
+
 /**
- * 轻量加载只含 import/export const/export default 的语言包文件（兼容 .js/.ts，零三方依赖）
+ * 轻量加载只含 import/export const/export function/export default 的语言包与辅助模块（兼容 .js/.ts，零三方依赖）
  */
-function loadLocaleModule(filePath, cache = new Map()) {
+function loadLocaleModule(filePath, cache = new Map(), opts = {}) {
   const abs = path.resolve(filePath);
   if (cache.has(abs)) return cache.get(abs);
 
-  const src = fs.readFileSync(abs, 'utf8');
+  let src = fs.readFileSync(abs, 'utf8');
+  if (abs.endsWith('.ts') && typeof stripTypeScriptTypes === 'function') {
+    src = stripTypeScriptTypes(src, { mode: 'transform' });
+  }
   const dir = path.dirname(abs);
   const injected = {};
   let depSeq = 0;
@@ -78,8 +107,7 @@ function loadLocaleModule(filePath, cache = new Map()) {
   let code = src.replace(
     /^\s*import\s+\{([^}]+)\}\s+from\s+['"]([^'"]+)['"]\s*;?\s*$/gm,
     (_m, specList, specPath) => {
-      const target = resolveSubModule(dir, specPath);
-      const depExports = loadLocaleModule(target, cache);
+      const depExports = resolveImport(specPath, dir, cache, opts);
       const varName = `__dep_${depSeq++}`;
       injected[varName] = depExports;
       const lines = [];
@@ -101,8 +129,7 @@ function loadLocaleModule(filePath, cache = new Map()) {
   code = code.replace(
     /^\s*import\s+(\w+)\s+from\s+['"]([^'"]+)['"]\s*;?\s*$/gm,
     (_m, ident, specPath) => {
-      const target = resolveSubModule(dir, specPath);
-      const depExports = loadLocaleModule(target, cache);
+      const depExports = resolveImport(specPath, dir, cache, opts);
       const varName = `__dep_${depSeq++}`;
       injected[varName] = depExports;
       return `const ${ident} = ${varName}.default;`;
@@ -116,7 +143,13 @@ function loadLocaleModule(filePath, cache = new Map()) {
     return `${kind} ${name} =`;
   });
 
-  // 4) 处理 export default ...
+  // 4) 处理 export [async] function foo(...)
+  code = code.replace(/^(\s*)export\s+(async\s+)?function\s+(\w+)/gm, (_m, indent, asyncKw, name) => {
+    exportedNames.push(name);
+    return `${indent}${asyncKw || ''}function ${name}`;
+  });
+
+  // 5) 处理 export default ...
   let hasDefault = false;
   code = code.replace(/^\s*export\s+default\s+/m, () => {
     hasDefault = true;
@@ -128,7 +161,7 @@ function loadLocaleModule(filePath, cache = new Map()) {
   }
 
   const exportsObj = {};
-  const sandbox = { __exports: exportsObj, ...injected };
+  const sandbox = { __exports: exportsObj, ...injected, ...(opts.globals || {}) };
   const script = new vm.Script(code, { filename: abs });
   script.runInNewContext(sandbox, { timeout: 5000 });
 
@@ -212,6 +245,194 @@ function extractPlaceholders(str) {
     found.add(token);
   }
   return Array.from(found).sort();
+}
+
+function naivePlaceholders(str) {
+  if (typeof str !== 'string') return [];
+  const found = new Set();
+  for (const m of str.matchAll(SIMPLE_PLACEHOLDER_RE)) found.add(m[1]);
+  return Array.from(found).sort();
+}
+
+function buildI18nStub(locales) {
+  const lookup = (obj, key) => key.split('.').reduce((o, k) => (o == null ? undefined : o[k]), obj);
+  const globalObj = {
+    locale: { value: 'zh_CN' },
+    t(key, named = {}, opts = {}) {
+      const loc = opts.locale || globalObj.locale.value;
+      let v = lookup(locales[loc] || locales.zh_CN, key);
+      if (v === undefined) v = lookup(locales.zh_CN, key);
+      if (typeof v !== 'string') return key;
+      return v.replace(/\{(\w+)\}/g, (m, k) => (named && named[k] !== undefined ? String(named[k]) : m));
+    },
+    te(key) {
+      return lookup(locales.zh_CN, key) !== undefined;
+    },
+  };
+  return { default: { global: globalObj } };
+}
+
+function runLabelChecks(repoRoot, locales) {
+  const srcDir = path.join(repoRoot, 'src');
+  const labelsPath = path.join(srcDir, 'utils', 'wafLabels.ts');
+  const countriesPath = path.join(srcDir, 'utils', 'countryNames.ts');
+  const i18nPath = path.join(srcDir, 'i18n', 'index.ts');
+  if (!fs.existsSync(labelsPath) || !fs.existsSync(countriesPath) || !fs.existsSync(i18nPath)) {
+    return 'helper modules not found';
+  }
+  if (!locales.ru_RU) return 'ru_RU locale not found';
+  if (typeof stripTypeScriptTypes !== 'function') {
+    return `Node.js ${process.version} lacks module.stripTypeScriptTypes`;
+  }
+
+  const alias = { '@/': srcDir + path.sep };
+  const helperOpts = { alias, virtual: { '@/i18n': buildI18nStub(locales) } };
+  const helperCache = new Map();
+  const labels = loadLocaleModule(labelsPath, helperCache, helperOpts);
+  const countries = loadLocaleModule(countriesPath, helperCache, helperOpts);
+
+  // action/rule/ip-tag labels differ from raw values and are Han-free in ru/en; raw filter values stay raw.
+  const actionRu = labels.actionDisplayLabel('阻止', undefined, 'ru_RU');
+  assert.notEqual(actionRu, '阻止');
+  assert.ok(!HAN_RE.test(actionRu), actionRu);
+  assert.equal(labels.actionFilterValue({ action: '阻止' }), '阻止');
+  assert.equal(labels.actionFilterValue({ action: '阻止', action_code: 'block' }), 'block');
+  // attack_type filter raw values (阻止/放行/禁止) stay raw while UI labels localize.
+  for (const rawAction of ['阻止', '放行', '禁止']) {
+    for (const loc of ['en_US', 'ru_RU']) {
+      const lbl = labels.actionDisplayLabel(rawAction, undefined, loc);
+      assert.notEqual(lbl, rawAction, `${loc} ${rawAction}`);
+      assert.ok(!HAN_RE.test(lbl), `${loc} ${rawAction} -> ${lbl}`);
+    }
+    assert.equal(labels.actionFilterValue({ action: rawAction }), rawAction);
+  }
+  const ipTagEn = labels.ipTagDisplayLabel('SQL注入', 'en_US');
+  assert.notEqual(ipTagEn, 'SQL注入');
+  assert.ok(!HAN_RE.test(ipTagEn), ipTagEn);
+  const ruleEn = labels.ruleDisplayLabel('SQL注入,', undefined, 'en_US');
+  assert.notEqual(ruleEn, 'SQL注入');
+  assert.ok(!HAN_RE.test(ruleEn), ruleEn);
+  assert.equal(labels.ruleRawValue({ rule: 'raw', rule_raw: 'SQL注入,' }), 'SQL注入,');
+  assert.equal(labels.ruleFilterValue({ rule: 'SQL注入,' }), 'SQL注入,');
+  assert.equal(labels.ruleCategory('SQL注入'), 'attack');
+  assert.equal(labels.ruleCategory(ruleEn), 'attack');
+
+  // wafbot fake_name bot tags (wafbot/packs/builtin.yaml) localize as tags and guest_identification, zh stays raw.
+  for (const zhBot of [
+    '伪装Google爬虫',
+    '伪装Bing爬虫',
+    '伪装百度爬虫',
+    '伪装搜狗爬虫',
+    '伪装360爬虫',
+    '伪装神马搜索爬虫',
+    '伪装字节跳动爬虫',
+    '伪装Apple爬虫',
+  ]) {
+    for (const loc of ['en_US', 'ru_RU']) {
+      const tag = labels.ipTagDisplayLabel(zhBot, loc);
+      const guest = labels.guestDisplayLabel(zhBot, loc);
+      assert.notEqual(tag, zhBot, `${loc} ipTag ${zhBot}`);
+      assert.ok(!HAN_RE.test(tag), `${loc} ipTag ${zhBot} -> ${tag}`);
+      assert.notEqual(guest, zhBot, `${loc} guest ${zhBot}`);
+      assert.ok(!HAN_RE.test(guest), `${loc} guest ${zhBot} -> ${guest}`);
+    }
+    assert.equal(labels.ipTagDisplayLabel(zhBot, 'zh_CN'), zhBot);
+    assert.equal(labels.guestDisplayLabel(zhBot, 'zh_CN'), zhBot);
+  }
+
+  // OWASP ids stay stable, suffix localized.
+  const owaspEn = labels.ruleDisplayLabel('OWASP:942100(引擎内置拦截)', undefined, 'en_US');
+  assert.ok(owaspEn.startsWith('OWASP:942100'), owaspEn);
+  assert.ok(!HAN_RE.test(owaspEn), owaspEn);
+  assert.equal(labels.ruleDisplayLabel('OWASP:942100(引擎内置拦截)', undefined, 'zh_CN'), 'OWASP:942100(引擎内置拦截)');
+
+  // Special protection accepts ASCII and full-width colon.
+  const spEn1 = labels.ruleDisplayLabel('专项防护:SAMWAF-100001 Fastjson反序列化', undefined, 'en_US');
+  const spEn2 = labels.ruleDisplayLabel('专项防护：SAMWAF-100001 Fastjson反序列化', undefined, 'en_US');
+  assert.ok(spEn1.startsWith('Special protection: '), spEn1);
+  assert.equal(spEn1, spEn2);
+  assert.ok(!HAN_RE.test(spEn1), spEn1);
+  const spRu = labels.ruleDisplayLabel('专项防护：SAMWAF-100001 Fastjson反序列化(观察)', undefined, 'ru_RU');
+  assert.ok(spRu.startsWith('Специальная защита: '), spRu);
+  assert.ok(!HAN_RE.test(spRu), spRu);
+
+  // User-defined tails are preserved; only engine/system prefixes are localized.
+  const stopRu = labels.ruleDisplayLabel('敏感词检测：自定义敏感词', undefined, 'ru_RU');
+  assert.ok(stopRu.startsWith('Обнаружено стоп-слово: '), stopRu);
+  assert.ok(stopRu.endsWith('自定义敏感词'), stopRu);
+  const customRu = labels.ruleDisplayLabel('自定义规则记录:【全局】demo-rule-alpha,', undefined, 'ru_RU');
+  assert.equal(customRu, 'Запись пользовательского правила: [Глобально] demo-rule-alpha');
+  const customEn = labels.ruleDisplayLabel('自定义规则记录：【局部】我的规则', undefined, 'en_US');
+  assert.equal(customEn, 'Custom rule log: [Local] 我的规则');
+  const customZh = labels.ruleDisplayLabel('自定义规则记录:【全局】demo-rule-alpha', undefined, 'zh_CN');
+  assert.equal(customZh, '自定义规则记录:【全局】demo-rule-alpha');
+  assert.equal(labels.ruleDisplayLabel('我的规则', undefined, 'en_US'), '我的规则');
+  assert.equal(labels.ruleDisplayLabel('Custom user rule', undefined, 'ru_RU'), 'Custom user rule');
+
+  // Trailing comma removed; non-Han input returned unchanged.
+  assert.equal(labels.ruleDisplayLabel('SQL注入,', undefined, 'ru_RU'), 'SQL-инъекция');
+  assert.equal(labels.actionDisplayLabel('Blocked', undefined, 'ru_RU'), 'Blocked');
+  assert.equal(labels.hostDisplayLabel('example.com:443', 'en_US'), 'example.com:443');
+  assert.equal(labels.hostDisplayLabel('全局网站:0', 'ru_RU'), 'Все сайты (глобально)');
+
+  // Country aliases collapse to one ISO code and one localized name per locale.
+  for (const [loc, expected] of [
+    ['ru_RU', 'Россия'],
+    ['en_US', 'Russia'],
+    ['zh_CN', '俄罗斯'],
+  ]) {
+    const names = ['俄罗斯', 'Russia', 'RU', 'Россия'].map((raw) => countries.countryDisplayName(raw, undefined, loc));
+    assert.deepEqual(names, [expected, expected, expected, expected], `${loc}: ${names.join('|')}`);
+    assert.equal(countries.countryCodeFromName('俄罗斯'), 'RU');
+    assert.equal(countries.countryCodeFromName('Russia'), 'RU');
+    assert.equal(countries.countryCodeFromName('RU'), 'RU');
+    assert.equal(countries.countryCodeFromName('Россия'), 'RU');
+    // CountryFilterValues in BE includes ISO code + En/Zh/Ru names; every filter alias must resolve to RU.
+    for (const aliasName of ['RU', 'Russia', 'Россия', '俄罗斯']) assert.equal(countries.countryCodeFromName(aliasName), 'RU');
+  }
+  assert.ok(!HAN_RE.test(countries.countryDisplayName('俄罗斯', undefined, 'en_US')));
+  assert.ok(!HAN_RE.test(countries.countryDisplayName('俄罗斯', undefined, 'ru_RU')));
+
+  // initialLang normalizes legacy saved values (ru, ru-RU, ru_RU, en, en-US, zh, zh-CN) to canonical locales.
+  const saved = {};
+  const i18nBundle = loadLocaleModule(i18nPath, new Map(), {
+    alias,
+    virtual: {
+      vue: { watch: () => ({ stop() {} }) },
+      'vue-i18n': {
+        createI18n(options) {
+          const locale = { value: options.locale };
+          return { global: { locale, t: (k) => k, te: () => false } };
+        },
+      },
+    },
+    globals: {
+      localStorage: { getItem: (k) => (k === 'lang' ? saved.lang : null) },
+      navigator: { language: '' },
+    },
+  });
+  for (const [raw, canonical] of [
+    ['ru', 'ru_RU'],
+    ['ru-RU', 'ru_RU'],
+    ['ru_RU', 'ru_RU'],
+    ['RU', 'ru_RU'],
+    ['en', 'en_US'],
+    ['en-US', 'en_US'],
+    ['en_US', 'en_US'],
+    ['zh', 'zh_CN'],
+    ['zh-CN', 'zh_CN'],
+    ['zh_CN', 'zh_CN'],
+  ]) {
+    saved.lang = raw;
+    assert.equal(i18nBundle.initialLang(), canonical, `initialLang(${raw})`);
+    assert.equal(i18nBundle.backendLang(raw), canonical, `backendLang(${raw})`);
+  }
+  saved.lang = 'fr-FR';
+  assert.equal(i18nBundle.normalizeLang('fr-FR'), null);
+  assert.ok(['en_US', 'zh_CN', 'ru_RU'].includes(i18nBundle.initialLang()));
+  saved.lang = '';
+  assert.equal(i18nBundle.backendLang(''), 'zh_CN');
+  return null;
 }
 
 function walkSourceFiles(dir, out = []) {
@@ -306,10 +527,23 @@ function main() {
   let errorCount = 0;
   let warnCount = 0;
 
+  // ru_RU 仅在仓库存在该语言包时视为必需；其余非必需语言可用 --allow-community-missing 降级
+  const requiredLocales = new Set(REQUIRED_LOCALES);
+  if (locales.ru_RU) requiredLocales.add('ru_RU');
+
+  // 基准语言包空值检查
+  const baseEmpty = [];
+  for (const key of baseLeaves) {
+    const v = baseFlat.get(key).value;
+    if (typeof v === 'string' && v === '') baseEmpty.push(key);
+  }
+  errorCount += baseEmpty.length;
+  printList(`  [ERROR] ${BASE_LOCALE} 空字符串值`, baseEmpty, opts.verbose, '    - ');
+
   // 1) 逐语言比对：缺失 key、多余 key、类型冲突、空值、占位符一致
   for (const lang of langNames) {
     if (lang === BASE_LOCALE) continue;
-    const isRequired = REQUIRED_LOCALES.has(lang);
+    const isRequired = requiredLocales.has(lang);
     const missingAsWarn = !isRequired && opts.allowCommunityMissing;
 
     const targetFlat = flattened[lang];
@@ -333,7 +567,10 @@ function main() {
       }
       const baseVal = baseFlat.get(key).value;
       const targetVal = targetNode.value;
-      if (typeof baseVal === 'string' && baseVal.trim() !== '' && (typeof targetVal !== 'string' || targetVal.trim() === '')) {
+      if (
+        (typeof targetVal === 'string' && targetVal === '') ||
+        (typeof baseVal === 'string' && baseVal.trim() !== '' && (typeof targetVal !== 'string' || targetVal.trim() === ''))
+      ) {
         emptyVal.push(key);
       }
       if (typeof baseVal === 'string' && typeof targetVal === 'string') {
@@ -341,6 +578,12 @@ function main() {
         const tp = extractPlaceholders(targetVal);
         if (bp.join(',') !== tp.join(',')) {
           placeholderDiff.push(`${key} (${BASE_LOCALE}=[${bp.join(', ')}] vs ${lang}=[${tp.join(', ')}])`);
+        } else {
+          const bps = naivePlaceholders(baseVal);
+          const tps = naivePlaceholders(targetVal);
+          if (bps.join(',') !== tps.join(',')) {
+            placeholderDiff.push(`${key} (${BASE_LOCALE}=[${bps.join(', ')}] vs ${lang}=[${tps.join(', ')}])`);
+          }
         }
       }
     }
@@ -376,7 +619,34 @@ function main() {
     }
   }
 
-  // 2) 源码静态 t() / $t() key 存在性检查
+  // 2) 字符串级护栏：未转义 ${、en_US/ru_RU 中的汉字
+  const rawTemplateHits = [];
+  const hanHits = [];
+  for (const lang of langNames) {
+    for (const [key, node] of flattened[lang]) {
+      if (node.type !== 'leaf' || typeof node.value !== 'string') continue;
+      if (RAW_DOLLAR_BRACE_RE.test(node.value)) {
+        rawTemplateHits.push(`${lang} ${key}: ${node.value.slice(0, 80)}`);
+      }
+      if ((lang === 'en_US' || lang === 'ru_RU') && HAN_RE.test(node.value)) {
+        hanHits.push(`${lang} ${key}: ${node.value.slice(0, 80)}`);
+      }
+    }
+  }
+  if (rawTemplateHits.length === 0) {
+    console.log('  [PASS] 未转义 ${ 模板字符串检查: 0 处');
+  } else {
+    errorCount += rawTemplateHits.length;
+    printList('  [ERROR] 未转义的 ${ 模板字符串（需写成 {\'${...}\'} 或改用 {name} 占位符）', rawTemplateHits, opts.verbose, '    - ');
+  }
+  if (hanHits.length === 0) {
+    console.log('  [PASS] en_US/ru_RU 汉字检查: 0 处');
+  } else {
+    errorCount += hanHits.length;
+    printList('  [ERROR] 非中文语言包中出现汉字', hanHits, opts.verbose, '    - ');
+  }
+
+  // 3) 源码静态 t() / $t() key 存在性检查
   const refs = scanStaticRefs(repoRoot, localeDir);
   const brokenRefs = [];
   const seenBroken = new Set();
@@ -398,7 +668,21 @@ function main() {
     printList(`  [${level}] 源码中引用了基准语言包不存在的静态 key`, brokenRefs, opts.verbose, '    - ');
   }
 
-  // 3) 跨仓对比（可选 --compare <dir>）
+  // 4) 语言包辅助函数回归检查（wafLabels / countryNames / i18n 语言归一化）
+  try {
+    const skipped = runLabelChecks(repoRoot, locales);
+    if (skipped) {
+      console.log(`  [INFO] 跳过语言包辅助函数回归检查: ${skipped}`);
+    } else {
+      console.log('  [PASS] 语言包辅助函数回归检查: wafLabels/countryNames/i18n 全部通过');
+    }
+  } catch (err) {
+    errorCount += 1;
+    const msg = String((err && err.message) || err).split('\n')[0];
+    console.log(`  [FAIL] 语言包辅助函数回归检查: ${msg}`);
+  }
+
+  // 5) 跨仓对比（可选 --compare <dir>）
   if (opts.compareDir) {
     const otherRoot = path.resolve(repoRoot, opts.compareDir);
     if (!fs.existsSync(otherRoot)) {

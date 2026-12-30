@@ -56,7 +56,7 @@
                     :key="item.value"
                     class="facet-item"
                     :class="{ 'is-active': attackSearchformData.rule === item.value }"
-                    :title="item.value"
+                    :title="item.display"
                     @click="selectTag(item.value)"
                   >
                     <span class="nm">{{ item.short }}</span>
@@ -113,7 +113,7 @@
           <div class="cur-bar">
             <span class="cur-label">{{ t('page.attack_log.current_filter') }}</span>
             <t-tag shape="round" theme="primary" variant="light">
-              {{ attackSearchformData.rule || t('page.attack_log.all_rules') }}
+              {{ attackSearchformData.rule ? ipTagDisplayLabel(attackSearchformData.rule) : t('page.attack_log.all_rules') }}
             </t-tag>
             <t-link v-if="attackSearchformData.rule" theme="primary" hover="color" size="small" @click="selectTag('')">
               {{ t('page.attack_log.clear_filter') }}
@@ -180,7 +180,12 @@
               @sort-change="onSortChange"
             >
               <template #rule="{ row }">
-                <t-tag v-if="row.rule !== ''" shape="round" theme="primary" variant="outline">{{ row.rule }}</t-tag>
+                <t-tag v-if="ruleRawValue(row) !== ''" shape="round" theme="primary" variant="outline">
+                  {{ ruleDisplayLabel(row.rule, row.rule_raw) }}
+                </t-tag>
+              </template>
+              <template #ip_total_tag="{ row }">
+                <span :title="localizeTagList(row.ip_total_tag)">{{ localizeTagList(row.ip_total_tag) }}</span>
               </template>
               <template #ip="{ row }">
                 <!-- 点 IP 直接开归属查询：排查时最想知道的就是「这个IP现在被什么拦着」 -->
@@ -339,6 +344,7 @@ import {
 import { edit_system_config_api, get_detail_by_item_api } from '@/apis/systemconfig';
 import { getOnlineUrl } from '@/utils/usuallytool';
 import { ConvertUnixToDate } from '@/utils/date';
+import { ipTagDisplayLabel, ruleCategory, ruleDisplayLabel, ruleRawValue } from '@/utils/wafLabels';
 
 // 点列表里的 IP 直接开归属查询，省得用户复制粘贴
 const ipLookupRef = ref<any>(null);
@@ -446,13 +452,24 @@ function formatCount(n: number) {
   }
 }
 
+function localizeTagList(raw: any): string {
+  const s = String(raw ?? '');
+  if (!s) return '';
+  return s
+    .split(',')
+    .map((part) => ipTagDisplayLabel(part.trim()))
+    .filter(Boolean)
+    .join(', ');
+}
+
 // 冒号前缀优先，无冒号的按关键词兜底，保证新规则名也能自动落位
 function groupOf(name: string) {
   const m = String(name).match(/^(.+?)[:：]/);
-  if (m) return m[1];
-  if (/黑名单|白名单|威胁情报|IP组/.test(name)) return t('page.attack_log.group_list');
-  if (/频次访问限制/.test(name)) return t('page.attack_log.group_cc');
-  if (/静态文件/.test(name)) return t('page.attack_log.group_static');
+  if (m) return ruleDisplayLabel(m[1]);
+  if (ruleCategory(name) === 'list') return t('page.attack_log.group_list');
+  const canonical = ruleDisplayLabel(name, undefined, 'en_US').toLowerCase();
+  if (/rate limit|frequency|частот/.test(canonical)) return t('page.attack_log.group_cc');
+  if (/static file|статическ/.test(canonical)) return t('page.attack_log.group_static');
   return t('page.attack_log.group_other');
 }
 
@@ -467,12 +484,14 @@ const tagList = computed(() =>
         if (m) count = Number(m[2]);
       }
       const name = String(item.value);
-      const idx = name.search(/[:：]/);
+      const display = ipTagDisplayLabel(name);
+      const idx = display.search(/[:：]/);
       return {
         value: name,
         label: item.label,
         name,
-        short: idx > -1 ? name.slice(idx + 1).trim() : name,
+        display,
+        short: idx > -1 ? display.slice(idx + 1).trim() : display,
         count,
       };
     }),
@@ -483,7 +502,11 @@ const totalTagCount = computed(() => tagList.value.reduce((a, b) => a + b.count,
 // 冒号前缀天然是规则族（静态文件安全检查: / AI检测: / OWASP: ...），组内沿用后端的量级倒序
 const groupedTags = computed(() => {
   const kw = tagKeyword.value.trim().toLowerCase();
-  const list = kw ? tagList.value.filter((item) => item.name.toLowerCase().indexOf(kw) >= 0) : tagList.value;
+  const list = kw
+    ? tagList.value.filter(
+        (item) => item.name.toLowerCase().indexOf(kw) >= 0 || item.display.toLowerCase().indexOf(kw) >= 0
+      )
+    : tagList.value;
   const map: Record<string, typeof list> = {};
   const order: string[] = [];
   list.forEach((item) => {
@@ -501,7 +524,7 @@ const groupedTags = computed(() => {
 
 const tabTags = computed(() => [
   { value: '', label: t('page.attack_log.all_rules') },
-  ...tagList.value.map((item) => ({ value: item.value, label: `${item.name} ${formatCount(item.count)}` })),
+  ...tagList.value.map((item) => ({ value: item.value, label: `${item.display} ${formatCount(item.count)}` })),
 ]);
 
 function isGroupClosed(name: string) {
@@ -824,7 +847,7 @@ function handleDeleteTag(tagName?: string) {
 
   const dialog1 = DialogPlugin.confirm({
     header: t('page.attack_log.delete_tag_header'),
-    body: t('page.attack_log.delete_tag_confirm', { tag: currentTag }),
+    body: t('page.attack_log.delete_tag_confirm', { tag: ipTagDisplayLabel(currentTag) }),
     confirmBtn: t('common.next_step'),
     cancelBtn: t('common.cancel'),
     onConfirm: () => {
@@ -912,10 +935,24 @@ function handleBatchClearSelection() {
   batchDeleteTags.value = [];
 }
 
+function localizeBatchTagOption(item: any) {
+  const value = String(item?.value ?? '');
+  if (!value) return item;
+  const rawLabel = String(item?.label ?? value);
+  const m = rawLabel.match(/^(.*)\s+\((\d+)\)\s*$/);
+  const display = ipTagDisplayLabel(value || (m ? m[1] : rawLabel));
+  if (m) return { ...item, label: `${display} (${m[2]})` };
+  if (item?.count !== undefined && item?.count !== null && item?.count !== '') {
+    return { ...item, label: `${display} (${item.count})` };
+  }
+  return { ...item, label: display };
+}
+
 function handleBatchDeleteTag() {
   // 每次打开都重新拉一次完整标签（含被排除的），保证清理入口不丢
   allattacktaglist({ with_benign: 1 }).then((res) => {
-    batchTagOptions.value = Array.isArray(res.data) ? res.data : [];
+    const rows = Array.isArray(res.data) ? res.data : [];
+    batchTagOptions.value = rows.map(localizeBatchTagOption);
   });
   batchDeleteTags.value = [];
   batchDeleteMode.value = 'tag_only';

@@ -102,7 +102,11 @@ const CONTENT_TYPES = ['application/json', 'application/x-www-form-urlencoded', 
 const preset = computed(() => props.form.webhook_preset || 'custom');
 const presetOptions = computed(() => WEBHOOK_PRESETS.map((p) => ({ value: p.value, label: t(p.labelKey) })));
 const currentPreset = computed(() => WEBHOOK_PRESETS.find((p) => p.value === preset.value) || WEBHOOK_PRESETS[0]);
-const urlPlaceholder = computed(() => currentPreset.value.urlPlaceholder || t('page.notify_channel.webhook_placeholder'));
+const urlPlaceholder = computed(() => {
+  const p = currentPreset.value;
+  if (p.urlPlaceholderKey) return t(p.urlPlaceholderKey);
+  return p.urlPlaceholder || t('page.notify_channel.webhook_placeholder');
+});
 const presetHint = computed(() => (currentPreset.value.hintKey ? t(currentPreset.value.hintKey) : ''));
 
 function applyPreset(value: any) {
@@ -115,7 +119,9 @@ function applyPreset(value: any) {
   props.form.webhook_method = target.method;
   props.form.webhook_content_type = target.contentType;
   props.form.webhook_headers = (target.headers || []).map((h) => ({ ...h }));
-  props.form.webhook_body_template = target.bodyTemplate;
+  props.form.webhook_body_template = target.buildBodyTemplate
+    ? target.buildBodyTemplate((key) => t(key))
+    : target.bodyTemplate;
 }
 
 function addHeader() {

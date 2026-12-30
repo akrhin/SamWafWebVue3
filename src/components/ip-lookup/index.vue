@@ -185,7 +185,7 @@
                 <t-form :data="allowForm" label-width="72px" colon>
                   <t-form-item :label="t('common.ip_lookup.allow_host')">
                     <t-select v-model="allowForm.host_code" :style="{ width: '100%' }" :loading="hostLoading" filterable>
-                      <t-option v-for="(name, code) in hostDic" :key="code" :value="code" :label="name" />
+                      <t-option v-for="(name, code) in hostDic" :key="code" :value="code" :label="hostDisplayLabel(name)" />
                     </t-select>
                   </t-form-item>
                   <t-form-item :label="isBlockMode ? t('common.ip_lookup.block_reason') : t('common.ip_lookup.allow_reason')">
@@ -231,6 +231,7 @@ import { wafIPLookupApi } from '@/apis/iplookup';
 import { wafIPWhiteAddApi } from '@/apis/ipwhite';
 import { wafRuleBanRemoveBanIpApi } from '@/apis/rule_ban';
 import { wafThreatIPExcludeAddApi } from '@/apis/threatip';
+import { hostDisplayLabel } from '@/utils/wafLabels';
 
 // 全局站点在库里就是一条 host="全局网站"、port=0 的普通记录，code 是 uuid。
 // 全站其它页面也是按这个字面量认的，保持一致。
@@ -495,8 +496,17 @@ function loadHostDic() {
       (res.data || []).forEach((item: any) => {
         dic[item.value] = item.label;
         // 全局站点认 pre_host（域名:端口），它就是引擎里的 GWAF_GLOBAL_HOST_NAME。
-        // 认 label 不行：label 会被昵称/备注拼进去
-        if (item.pre_host === GLOBAL_HOST_NAME) globalCode = item.value;
+        // 认 label 不行：label 会被昵称/备注拼进去；新后端带 global_host/本地化标签，
+        // 老后端只有中文标签，按前缀兜底识别
+        const rawLabel = String(item.label ?? '').trim();
+        const isGlobal =
+          item.pre_host === GLOBAL_HOST_NAME ||
+          item.global_host === 1 ||
+          rawLabel === '全局网站:0' ||
+          rawLabel.startsWith('全局网站') ||
+          rawLabel.startsWith(hostDisplayLabel('全局网站:0')) ||
+          /^(Global site|All sites)/i.test(rawLabel);
+        if (isGlobal) globalCode = item.value;
       });
       hostDic.value = dic;
       globalHostCode.value = globalCode;

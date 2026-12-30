@@ -46,13 +46,13 @@
       <div class="gpt-preset-list">
         <div v-for="(p, pIndex) in gptProviders" :key="pIndex" class="gpt-preset-item">
           <div class="gpt-preset-main">
-            <span class="gpt-preset-name">{{ p.name }}</span>
+            <span class="gpt-preset-name">{{ gptPresetName(p, locale) }}</span>
             <span class="gpt-preset-desc">{{ gptPresetDesc(p) }}</span>
           </div>
-          <div class="gpt-preset-url">{{ p.url }}</div>
+          <div class="gpt-preset-url">{{ gptPresetUrl(p, locale) }}</div>
           <div class="gpt-preset-models">
             <t-tag
-              v-for="(m, mIndex) in p.models"
+              v-for="(m, mIndex) in gptPresetModels(p, locale)"
               :key="mIndex"
               size="small"
               variant="light"
@@ -84,7 +84,13 @@ import { useI18n } from 'vue-i18n';
 import { MessagePlugin } from 'tdesign-vue-next';
 
 import { wafGptConfigGetApi, wafGptConfigSaveApi } from '@/apis/gpt';
-import { GPT_PROVIDERS } from '@/utils/gptProviders';
+import {
+  GPT_PROVIDERS,
+  gptPresetDesc as localizedPresetDesc,
+  gptPresetModels,
+  gptPresetName,
+  gptPresetUrl,
+} from '@/utils/gptProviders';
 
 // 与后端 waf_service.ConfigClearSentinel 约定：密钥留空=保留原值，
 // 要真正清空必须提交这个哨兵值。
@@ -136,15 +142,14 @@ onMounted(() => {
 
 /** 预设服务商说明（按界面语言） */
 function gptPresetDesc(p: any) {
-  const v = String(locale.value || '').toLowerCase();
-  const en = v.indexOf('en') === 0 || v.indexOf('ru') === 0;
-  return en ? p.en : p.zh;
+  return localizedPresetDesc(p, String(locale.value || ''));
 }
 
 /** 应用预设：填 url + 选定/默认模型 */
 function applyGptPreset(p: any, model?: string) {
-  gptConfig.gpt_url = p.url;
-  gptConfig.gpt_model = model || (p.models && p.models[0]) || '';
+  gptConfig.gpt_url = gptPresetUrl(p, String(locale.value || ''));
+  const models = gptPresetModels(p, String(locale.value || ''));
+  gptConfig.gpt_model = model || (models && models[0]) || '';
 }
 
 /** 清空密钥：留空只表示"保留原值"，真要清空得显式提交哨兵值 */

@@ -2046,7 +2046,7 @@ watch(
         hostDefenseData.value.owaspset = getOrDefault(defenseData, 'owaspset', '0');
         hostDefenseData.value.ai = getOrDefault(defenseData, 'ai', '0');
       } catch (e) {
-        console.error('解析defense_json失败', e);
+        console.error('Failed to parse defense_json', e);
       }
     }
 
@@ -2063,7 +2063,7 @@ watch(
         hc.expected_codes = getOrDefault(hc, 'expected_codes', '200,');
         healthyConfigData.value = hc;
       } catch (e) {
-        console.error('解析healthy_json失败', e);
+        console.error('Failed to parse healthy_json', e);
         healthyConfigData.value = { ...INITIAL_HEALTHY };
       }
     } else {
@@ -2087,8 +2087,12 @@ watch(
             challengeSize: 32,
             challengeDifficulty: 4,
             expiresMs: 600000,
-            infoTitle: { zh: '验证码验证', en: 'Captcha Verification' },
-            infoText: { zh: '请完成以下验证以继续访问', en: 'Please complete the following verification to continue' },
+            infoTitle: { zh: '验证码验证', en: 'Captcha Verification', ru: 'Проверка безопасности' },
+            infoText: {
+              zh: '请完成以下验证以继续访问',
+              en: 'Please complete the following verification to continue',
+              ru: 'Пожалуйста, пройдите проверку, чтобы продолжить',
+            },
           };
         } else {
           cc.cap_js_config.challengeCount = getOrDefault(cc.cap_js_config, 'challengeCount', 50);
@@ -2096,15 +2100,23 @@ watch(
           cc.cap_js_config.challengeDifficulty = getOrDefault(cc.cap_js_config, 'challengeDifficulty', 4);
           cc.cap_js_config.expiresMs = getOrDefault(cc.cap_js_config, 'expiresMs', 600000);
           if (!cc.cap_js_config.infoTitle) {
-            cc.cap_js_config.infoTitle = { zh: '验证码验证', en: 'Captcha Verification' };
+            cc.cap_js_config.infoTitle = { zh: '验证码验证', en: 'Captcha Verification', ru: 'Проверка безопасности' };
+          } else if (cc.cap_js_config.infoTitle.ru === undefined || cc.cap_js_config.infoTitle.ru === null) {
+            cc.cap_js_config.infoTitle.ru = '';
           }
           if (!cc.cap_js_config.infoText) {
-            cc.cap_js_config.infoText = { zh: '请完成以下验证以继续访问', en: 'Please complete the following verification to continue' };
+            cc.cap_js_config.infoText = {
+              zh: '请完成以下验证以继续访问',
+              en: 'Please complete the following verification to continue',
+              ru: 'Пожалуйста, пройдите проверку, чтобы продолжить',
+            };
+          } else if (cc.cap_js_config.infoText.ru === undefined || cc.cap_js_config.infoText.ru === null) {
+            cc.cap_js_config.infoText.ru = '';
           }
         }
         captchaConfigData.value = cc;
       } catch (e) {
-        console.error('解析captcha_json失败', e);
+        console.error('Failed to parse captcha_json', e);
         captchaConfigData.value = { ...INITIAL_CAPTCHA };
       }
     } else {
@@ -2127,7 +2139,7 @@ watch(
         tc.grpc_backend_mode = tc.grpc_backend_mode || INITIAL_TRANSPORT.grpc_backend_mode;
         transportConfigData.value = tc;
       } catch (e) {
-        console.error('解析transport_json失败', e);
+        console.error('Failed to parse transport_json', e);
         transportConfigData.value = { ...INITIAL_TRANSPORT };
       }
     } else {
@@ -2143,7 +2155,7 @@ watch(
           headers: Array.isArray(parsedConfig.headers) ? parsedConfig.headers : [],
         };
       } catch (e) {
-        console.error('解析custom_headers_json失败', e);
+        console.error('Failed to parse custom_headers_json', e);
         customHeadersConfigData.value = { ...INITIAL_CUSTOM_HEADERS };
       }
     } else {
@@ -2162,13 +2174,13 @@ watch(
         } else if (hasHeaders) {
           customResponseHeadersConfigData.value = {
             is_enable_custom_headers: isEnable,
-            rules: [{ rule_name: '全局默认', match_type: 'global', match_value: '', merge_mode: 'merge', headers: parsedConfig.headers }],
+            rules: [{ rule_name: t('fe.ui.custom_headers.default_rule_name'), match_type: 'global', match_value: '', merge_mode: 'merge', headers: parsedConfig.headers }],
           };
         } else {
           customResponseHeadersConfigData.value = { is_enable_custom_headers: isEnable, rules: [] };
         }
       } catch (e) {
-        console.error('解析custom_response_headers_json失败', e);
+        console.error('Failed to parse custom_response_headers_json', e);
         customResponseHeadersConfigData.value = { ...INITIAL_CUSTOM_RESPONSE_HEADERS };
       }
     } else {
@@ -2242,7 +2254,7 @@ watch(
           compress_when_static_assist: String(rc.compress_when_static_assist !== undefined ? rc.compress_when_static_assist : 0),
         };
       } catch (e) {
-        console.error('解析response_compress_json失败', e);
+        console.error('Failed to parse response_compress_json', e);
         responseCompressConfigData.value = { ...INITIAL_RESPONSE_COMPRESS };
       }
     } else {
@@ -2261,7 +2273,7 @@ watch(
           exclude_cookies: cs.exclude_cookies != null ? cs.exclude_cookies : '',
         };
       } catch (e) {
-        console.error('解析cookie_security_json失败', e);
+        console.error('Failed to parse cookie_security_json', e);
         cookieSecurityConfigData.value = { ...INITIAL_COOKIE_SECURITY };
       }
     } else {
@@ -2286,7 +2298,7 @@ watch(
           exclude_paths: cf.exclude_paths != null ? cf.exclude_paths : '',
         };
       } catch (e) {
-        console.error('解析csrf_json失败', e);
+        console.error('Failed to parse csrf_json', e);
         csrfConfigData.value = { ...INITIAL_CSRF, protect_methods: [...INITIAL_CSRF.protect_methods] };
       }
     } else {
@@ -2311,7 +2323,7 @@ watch(
           cors_max_age: ac.cors_max_age != null ? ac.cors_max_age : 0,
         };
       } catch (e) {
-        console.error('解析access_json失败', e);
+        console.error('Failed to parse access_json', e);
         accessConfigData.value = { ...INITIAL_ACCESS };
       }
     } else {
@@ -2328,7 +2340,7 @@ watch(
           max_size_kb: tp.max_size_kb !== undefined ? tp.max_size_kb : 1024,
         };
       } catch (e) {
-        console.error('解析tamper_json失败', e);
+        console.error('Failed to parse tamper_json', e);
         tamperConfigData.value = { ...INITIAL_TAMPER };
       }
     } else {
@@ -2352,7 +2364,7 @@ watch(
           exclude_paths: up.exclude_paths || '',
         };
       } catch (e) {
-        console.error('解析upload_security_json失败', e);
+        console.error('Failed to parse upload_security_json', e);
         uploadSecurityConfigData.value = { ...INITIAL_UPLOAD_SECURITY };
       }
     } else {
@@ -2451,7 +2463,7 @@ async function getHttpsRedirectConfig() {
       httpsRedirectConfig.value.enable_https_redirect = res.data.value || '0';
     }
   } catch (e) {
-    console.log('获取HTTPS重定向配置失败:', e);
+    console.log('Failed to load HTTPS redirect config:', e);
   }
 }
 
@@ -2467,7 +2479,7 @@ async function enableHttpsRedirect() {
       MessagePlugin.error(res.msg || t('page.host.auto_jump_https.enable_failed'));
     }
   } catch (e) {
-    console.log('启用HTTPS重定向服务器失败:', e);
+    console.log('Failed to enable HTTPS redirect server:', e);
     MessagePlugin.error(t('page.host.auto_jump_https.enable_failed'));
   } finally {
     httpsRedirectConfig.value.loading = false;
@@ -2843,7 +2855,7 @@ const onSubmit: FormProps['onSubmit'] = ({ validateResult, firstError }) => {
     const crConfig = customResponseHeadersConfigData.value || {};
     let crRules = crConfig.rules || [];
     if (crRules.length === 0 && Array.isArray(crConfig.headers) && crConfig.headers.length > 0) {
-      crRules = [{ rule_name: '全局默认', match_type: 'global', match_value: '', merge_mode: 'merge', headers: crConfig.headers }];
+      crRules = [{ rule_name: t('fe.ui.custom_headers.default_rule_name'), match_type: 'global', match_value: '', merge_mode: 'merge', headers: crConfig.headers }];
     }
     postdata.custom_response_headers_json = JSON.stringify({
       is_enable_custom_headers: parseInt(crConfig.is_enable_custom_headers || INITIAL_CUSTOM_RESPONSE_HEADERS.is_enable_custom_headers),

@@ -39,7 +39,7 @@
             <div v-for="row in rightItems" :key="row.id" class="config-row">
               <div class="config-row-main">
                 <div class="config-item-title">
-                  {{ row.remarks || row.item }}
+                  {{ itemLabel(row) }}
                   <t-tag v-if="selectedGroup === '__all__' && row.item_class" size="small" variant="outline" class="config-item-cate-tag">
                     {{ cateTitle(row.item_class) }}
                   </t-tag>
@@ -58,7 +58,7 @@
                   {{ t('page.systemconfig.secret_empty') }}
                 </t-tag>
               </div>
-              <div v-else class="config-item-value">{{ row.value }}</div>
+              <div v-else class="config-item-value">{{ displayValue(row) }}</div>
             </div>
           </div>
         </div>
@@ -160,6 +160,29 @@ function cateTitle(cls: string) {
   return te(key) ? t(key) : cls;
 }
 
+// 配置项显示名：按稳定 item 查前端字典，旧中文后端与本地化后端都显示当前语言
+function itemLabel(row: Record<string, any>) {
+  const key = row.item ? `fe.systemconfig.items.${row.item}` : '';
+  return key && te(key) ? t(key) : row.remarks || row.item;
+}
+
+// 仅用于展示：attack_tag_exclude 存的是机器标签，翻译不能写回数据库
+const TAG_LABEL_KEYS: Record<string, string> = {
+  'ACME证书校验': 'fe.systemconfig.tag_acme_check',
+  '静态文件访问成功': 'fe.systemconfig.tag_static_file_ok',
+};
+function displayValue(row: Record<string, any>) {
+  if (row.item !== 'attack_tag_exclude') return row.value;
+  return String(row.value ?? '')
+    .split(',')
+    .map((part) => {
+      const m = part.match(/^(\s*)(.*?)(\s*)$/);
+      const key = m ? TAG_LABEL_KEYS[m[2]] : '';
+      return key ? `${m![1]}${t(key)}${m![3]}` : part;
+    })
+    .join(',');
+}
+
 // 关键字过滤后的数据（作用于全量）
 const filteredData = computed(() => {
   const kw = keyword.value.trim().toLowerCase();
@@ -168,7 +191,8 @@ const filteredData = computed(() => {
     (row) =>
       String(row.item || '').toLowerCase().includes(kw) ||
       String(row.value || '').toLowerCase().includes(kw) ||
-      String(row.remarks || '').toLowerCase().includes(kw),
+      String(row.remarks || '').toLowerCase().includes(kw) ||
+      String(itemLabel(row) || '').toLowerCase().includes(kw),
   );
 });
 

@@ -96,13 +96,15 @@ const route = useRoute();
 const router = useRouter();
 const userStore = useUserStore();
 
-const langOptions = [
-  { content: '简体中文', value: 'zh_CN' },
-  { content: 'English', value: 'en_US' },
-  { content: 'Русский', value: 'ru_RU' },
-];
+const langOptions = computed(() => [
+  { content: t('fe.language.zh'), value: 'zh_CN' },
+  { content: t('fe.language.en'), value: 'en_US' },
+  { content: t('fe.language.ru'), value: 'ru_RU' },
+]);
 const currentLang = computed(() => String(locale.value || localStorage.getItem('lang') || 'zh_CN'));
-const currentLangLabel = computed(() => langOptions.find((item) => item.value === currentLang.value)?.content || '简体中文');
+const currentLangLabel = computed(
+  () => langOptions.value.find((item) => item.value === currentLang.value)?.content || t('fe.language.zh'),
+);
 
 function onLangChange(data: { value?: string | number }) {
   const lang = String(data.value);

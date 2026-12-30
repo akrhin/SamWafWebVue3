@@ -468,7 +468,7 @@
               </div>
               <div v-if="testResult.parsed_country || testResult.parsed_province || testResult.parsed_city">
                 <strong>{{ t('page.rule.detail.test_parsed_location') }}:</strong>
-                {{ testResult.parsed_country }} / {{ testResult.parsed_province }} / {{ testResult.parsed_city }}
+                {{ parsedCountryText }} / {{ testResult.parsed_province }} / {{ testResult.parsed_city }}
               </div>
             </template>
           </t-alert>
@@ -477,7 +477,7 @@
               <div>{{ t('page.rule.detail.test_not_matched') }}</div>
               <div v-if="testResult.parsed_country || testResult.parsed_province || testResult.parsed_city">
                 <strong>{{ t('page.rule.detail.test_parsed_location') }}:</strong>
-                {{ testResult.parsed_country }} / {{ testResult.parsed_province }} / {{ testResult.parsed_city }}
+                {{ parsedCountryText }} / {{ testResult.parsed_province }} / {{ testResult.parsed_city }}
               </div>
             </template>
           </t-alert>
@@ -497,6 +497,7 @@ import { v4 as uuidv4 } from 'uuid';
 
 import { RULE, RULE_RELATION_DETAIL, RULE_DO_ASSIGNMENT, RULE_DO_METHOD, RULE_DO_METHOD_PARM } from '@/service/service-rule';
 import { copyObj, getOnlineUrl } from '@/utils/usuallytool';
+import { countryDisplayName } from '@/utils/countryNames';
 import WriteRule from '@/components/write-rule/index.vue';
 import { allhost } from '@/apis/host';
 import {
@@ -649,6 +650,11 @@ const testFormData = reactive({
   test_body: '',
 });
 const testResult = ref<Record<string, any> | null>(null);
+const parsedCountryText = computed(() =>
+  testResult.value?.parsed_country
+    ? countryDisplayName(String(testResult.value.parsed_country), testResult.value.parsed_country_code || testResult.value.country_code)
+    : '',
+);
 
 // AI 提示词弹窗
 const aiPromptDialogVisible = ref(false);
@@ -1347,6 +1353,7 @@ async function onConfirmTest() {
         effective_action: res.data.effective_action || '',
         effective_skip_modules: res.data.effective_skip_modules || [],
         parsed_country: res.data.parsed_country || '',
+        parsed_country_code: res.data.parsed_country_code || res.data.country_code || '',
         parsed_province: res.data.parsed_province || '',
         parsed_city: res.data.parsed_city || '',
       };

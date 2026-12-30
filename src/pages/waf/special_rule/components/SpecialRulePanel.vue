@@ -361,6 +361,7 @@ import { computed, onMounted, ref, watch } from 'vue';
 import { MessagePlugin } from 'tdesign-vue-next';
 import { useI18n } from 'vue-i18n';
 import { allhost } from '@/apis/host';
+import { hostDisplayLabel } from '@/utils/wafLabels';
 import {
   wafSpecialRuleListApi,
   wafSpecialRuleSaveApi,
@@ -393,6 +394,8 @@ const { t, te, locale } = useI18n();
 // substitute localized fields, while new/unknown rules are shown as delivered.
 function localizeBuiltinRule(rule: any) {
   if (!rule || !rule.id) return rule;
+  // New backend sets localized=true and already returns fields in the request language (incl. new rules).
+  if (rule.localized === true) return rule;
   if (String(locale.value || '').toLowerCase().startsWith('zh')) return rule;
   const id = String(rule.id).replace(/-/g, '_');
   const f = (field: string, fallback: any) => {
@@ -562,15 +565,28 @@ const stats = computed(() => {
   return { block, observe, off, override };
 });
 
+// Old backend labels the global site as 全局网站:0; new backend may send it localized.
+function isGlobalHost(h: any): boolean {
+  if (!h) return true;
+  if (h.global_host === 1 || h.pre_host === '全局网站:0') return true;
+  const lbl = String(h.label || '').trim();
+  if (!lbl) return false;
+  const globalLabel = hostDisplayLabel('全局网站:0');
+  return (
+    lbl === '全局网站:0' ||
+    lbl.startsWith('全局网站') ||
+    (!!globalLabel && (lbl === globalLabel || lbl.startsWith(globalLabel))) ||
+    /^(Global site|All sites)/i.test(lbl)
+  );
+}
+
 async function loadHosts() {
   try {
     const res: any = await allhost({});
     if (res && res.code === 0 && Array.isArray(res.data)) {
-      hostOptions.value = res.data.filter((h: any) => {
-        if (!h || !h.value || h.value === '0') return false;
-        const lbl = String(h.label || '');
-        return lbl !== '全局网站:0' && !lbl.startsWith('全局网站');
-      });
+      hostOptions.value = res.data
+        .filter((h: any) => h && h.value && h.value !== '0' && !isGlobalHost(h))
+        .map((h: any) => ({ value: h.value, label: hostDisplayLabel(h.label || '') }));
     }
   } catch {
     // ignore
@@ -705,7 +721,7 @@ async function handleCheckUpdate() {
       if (Array.isArray(info.changes)) {
         info.changes = info.changes.map((c: any) => ({
           ...c,
-          name: localizeBuiltinRule({ id: c.id }).name || c.name,
+          name: localizeBuiltinRule(c).name || c.name,
         }));
       }
       upgradeInfo.value = info;
@@ -770,6 +786,10 @@ watch(
   },
   { immediate: true },
 );
+
+watch(locale, () => {
+  loadRules();
+});
 
 onMounted(() => {
   if (!props.lockedSite) {

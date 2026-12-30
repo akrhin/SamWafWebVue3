@@ -55,7 +55,7 @@
       <div class="log-container">
         <div v-for="(message, index) in recentMessages" :key="index" class="log-item">
           <span class="log-time">{{ formatTime(message.timestamp) }}</span>
-          <span class="log-operation">{{ message.operatype }}</span>
+          <span class="log-operation">{{ operatypeLabel(message.operatype) }}</span>
           <span class="log-data">
             {{ t('dashboard.stats.qps_label') }}: {{ message.qps }}, {{ t('dashboard.stats.log_qps_label') }}: {{ message.log_qps }},
             {{ t('dashboard.stats.main_queue') }}: {{ message.main_queue }}, {{ t('dashboard.stats.log_queue') }}:
@@ -86,12 +86,18 @@ import { CanvasRenderer } from 'echarts/renderers';
 
 import { heartbeat_api } from '@/apis/common';
 import { useStatsStore } from '@/store/modules/stats';
+import { messageTypeLabelKey } from '@/store/modules/notification';
 import type { ResponseTimeItem, StatsDataItem } from '@/store/modules/stats';
 import SystemMonitor from '@/pages/waf/monitor/index.vue';
 
 echarts.use([GridComponent, TooltipComponent, LegendComponent, TitleComponent, LineChart, CanvasRenderer]);
 
 const { t } = useI18n();
+
+function operatypeLabel(raw: string) {
+  const key = messageTypeLabelKey(String(raw || ''));
+  return key ? t(key) : raw;
+}
 const statsStore = useStatsStore();
 
 const qpsChartRef = ref<HTMLElement>();
@@ -276,7 +282,7 @@ async function sendHeartbeat() {
       responseTime: endTime - startTime,
       status: 'error',
     });
-    console.error('心跳请求失败:', error);
+    console.error(t('fe.dashboard.heartbeat_failed'), error);
   } finally {
     heartbeatInFlight = false;
   }
@@ -649,7 +655,7 @@ function exportToCSV() {
   recentMessages.value.forEach((message) => {
     const row = [
       `"${formatTime(message.timestamp)}"`,
-      `"${message.operatype || ''}"`,
+      `"${operatypeLabel(message.operatype || '')}"`,
       message.qps || 0,
       message.log_qps || 0,
       message.main_queue || 0,

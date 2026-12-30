@@ -16,7 +16,7 @@ import { getRequestTimeout, DEFAULT_REQUEST_TIMEOUT } from '@/config/requestTime
 import { h } from 'vue';
 import { NotifyPlugin, DialogPlugin, MessagePlugin, Button as TButton } from 'tdesign-vue-next';
 import { pushLocalNotice, resetLocalNoticeOnLogout } from '@/utils/localnotice';
-import i18n from '@/i18n';
+import i18n, { backendLang } from '@/i18n';
 
 const t = (key: string, params?: Record<string, unknown>) => (i18n.global as unknown as { t: (k: string, p?: Record<string, unknown>) => string }).t(key, params || {});
 
@@ -206,10 +206,11 @@ instance.interceptors.request.use(async (config: any) => {
   if (token) {
     config.headers['X-Token'] = token;
   }
+  // 后端按 X-Lang 本地化响应（NormalizeLang 支持 zh_CN/en_US/ru_RU）
+  config.headers['X-Lang'] = backendLang(i18n.global.locale.value);
   // 防重放校验所需的时间戳与请求唯一标识
   config.headers['X-Request-Time'] = Math.floor(Date.now() / 1000).toString();
   config.headers['X-Request-Id'] = uuidv4();
-  config.headers['X-Lang'] = localStorage.getItem('lang') || 'zh_CN';
   // 未显式指定超时的请求，按当前 localStorage 配置动态套用（0/未设都视为未指定）；
   // 单条请求自带的超时（如 AI 生成的长超时）保持不变。
   if (!config.timeout) {

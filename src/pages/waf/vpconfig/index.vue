@@ -157,8 +157,8 @@
                   <t-option value="cloudflare" label="Cloudflare" />
                   <t-option value="fastly" label="Fastly" />
                   <t-option value="cloudfront" label="AWS CloudFront" />
-                  <t-option value="edgeone" label="腾讯云 EdgeOne" />
-                  <t-option value="aliyun" label="阿里云 CDN" />
+                  <t-option value="edgeone" :label="t('fe.vpconfig.cdn_edgeone')" />
+                  <t-option value="aliyun" :label="t('fe.vpconfig.cdn_aliyun')" />
                   <t-option value="akamai" label="Akamai" />
                 </t-select>
                 <span v-if="manageCdnInfo && manageCdnProvider">
@@ -1017,16 +1017,16 @@ const enableManageProxy = ref(false);
 const manageCdnProvider = ref('');
 const manageCdnInfo = ref<Record<string, any> | null>(null);
 // 代理头快捷填写预设(头名与后端 clientip 厂商注册表逐一对齐)
-const proxyHeaderPresets = [
+const proxyHeaderPresets = computed(() => [
   { label: 'X-Forwarded-For', value: 'X-Forwarded-For' },
   { label: 'X-Real-IP', value: 'X-Real-IP' },
   { label: 'Cloudflare · CF-Connecting-IP', value: 'CF-Connecting-IP' },
   { label: 'Fastly · Fastly-Client-IP', value: 'Fastly-Client-IP' },
   { label: 'AWS CloudFront · CloudFront-Viewer-Address', value: 'CloudFront-Viewer-Address' },
-  { label: '腾讯云 EdgeOne · EO-Client-IP', value: 'EO-Client-IP' },
-  { label: '阿里云 CDN · Ali-Cdn-Real-Ip', value: 'Ali-Cdn-Real-Ip' },
+  { label: `${t('fe.vpconfig.cdn_edgeone')} · EO-Client-IP`, value: 'EO-Client-IP' },
+  { label: `${t('fe.vpconfig.cdn_aliyun')} · Ali-Cdn-Real-Ip`, value: 'Ali-Cdn-Real-Ip' },
   { label: 'Akamai · True-Client-IP', value: 'True-Client-IP' },
-];
+]);
 // CORS 跨域来源白名单（配置存 config.yml，回环/本机始终放行）
 const corsFormData = reactive({
   cors_allow_origins: '',
@@ -1104,7 +1104,7 @@ function fetchData() {
       }
     })
     .catch((error) => {
-      console.error('获取IP白名单失败:', error);
+      console.error('Failed to load IP whitelist:', error);
       MessagePlugin.error(t('common.tips.api_error'));
     })
     .finally(() => {
@@ -1388,7 +1388,7 @@ function handleSave() {
       }
     })
     .catch((error) => {
-      console.error('保存IP白名单失败:', error);
+      console.error('Failed to save IP whitelist:', error);
       MessagePlugin.error(t('common.tips.save_failed'));
     })
     .finally(() => {
@@ -1416,7 +1416,7 @@ function fetchSslStatus() {
       }
     })
     .catch((error) => {
-      console.error('获取SSL状态失败:', error);
+      console.error('Failed to load SSL status:', error);
       MessagePlugin.error(t('common.tips.api_error'));
     })
     .finally(() => {
@@ -1515,7 +1515,7 @@ async function doSaveAccessMode(target: string) {
     MessagePlugin.success(t('common.tips.save_success'));
     markRestartPending();
   } catch (error) {
-    console.error('保存访问方式失败:', error);
+    console.error('Failed to save access mode:', error);
     MessagePlugin.error(t('common.tips.save_failed'));
     if (done > 0) MessagePlugin.warning(t('page.vpconfig.access_save_partial'));
   } finally {
@@ -1583,7 +1583,7 @@ function handleUploadCert() {
       }
     })
     .catch((error) => {
-      console.error('上传SSL证书失败:', error);
+      console.error('Failed to upload SSL certificate:', error);
       MessagePlugin.error(t('common.tips.save_failed'));
     })
     .finally(() => {
@@ -1628,7 +1628,7 @@ function fetchCertList() {
       }
     })
     .catch((error) => {
-      console.error('获取证书列表失败:', error);
+      console.error('Failed to load certificate list:', error);
       MessagePlugin.error(t('common.tips.api_error'));
     })
     .finally(() => {
@@ -1664,7 +1664,7 @@ function handleSelectCert(row: Record<string, any>) {
       }
     })
     .catch((error) => {
-      console.error('获取证书详情失败:', error);
+      console.error('Failed to load certificate details:', error);
       MessagePlugin.error(t('common.tips.api_error'));
     })
     .finally(() => {
@@ -1688,7 +1688,7 @@ function handleBindCert(row: Record<string, any>) {
       }
     })
     .catch((error) => {
-      console.error('绑定管理端证书失败:', error);
+      console.error('Failed to bind admin certificate:', error);
       MessagePlugin.error(t('common.tips.save_failed'));
     })
     .finally(() => {
@@ -1711,7 +1711,7 @@ function handleUnbindCert() {
       }
     })
     .catch((error) => {
-      console.error('解绑管理端证书失败:', error);
+      console.error('Failed to unbind admin certificate:', error);
       MessagePlugin.error(t('common.tips.save_failed'));
     })
     .finally(() => {
@@ -2007,7 +2007,7 @@ function fetchSslBindCert() {
       }
     })
     .catch((error) => {
-      console.error('获取管理端证书绑定信息失败:', error);
+      console.error('Failed to load admin certificate binding:', error);
     });
 }
 
@@ -2019,7 +2019,7 @@ function fetchSslForceHttps() {
       }
     })
     .catch((error) => {
-      console.error('获取仅HTTPS开关失败:', error);
+      console.error('Failed to load HTTPS-only switch:', error);
     });
 }
 
@@ -2293,7 +2293,7 @@ ${t('page.vpconfig.restart_blocked_tips')}`,
       }
     })
     .catch((error) => {
-      console.error('重启管理端失败:', error);
+      console.error('Failed to restart admin service:', error);
       MessagePlugin.closeAll();
       MessagePlugin.error(t('page.vpconfig.restart_failed'));
     });

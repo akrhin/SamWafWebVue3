@@ -27,6 +27,12 @@
           @page-change="rehandlePageChange"
           @select-change="rehandleSelectChange"
         >
+          <template #task_name="{ row }">
+            <span>{{ taskName(row) }}</span>
+          </template>
+          <template #task_method="{ row }">
+            <span>{{ taskMethodName(row.task_method) }}</span>
+          </template>
           <template #task_unit="{ row }">
             <p>
               {{ task_unit_type.find((option) => option.value === row.task_unit)?.label || row.task_unit }}
@@ -151,7 +157,7 @@ import {
 } from '@/apis/task';
 import { getOnlineUrl } from '@/utils/usuallytool';
 
-const { t } = useI18n();
+const { t, te } = useI18n();
 
 const INITIAL_DATA = {
   task_name: '',
@@ -243,6 +249,44 @@ const pagination = reactive({
 const logDialogVisible = ref(false);
 const logCurrentTaskMethod = ref('');
 const logCurrentTaskName = ref('');
+
+// 后端默认任务名（中文）→ 方法键；只翻译仍是默认名的行，用户改名后保持原样
+const zhTaskDefaults: Record<string, string> = {
+  '每1秒执行qps清空': 'task_runtime_qps_clean',
+  '每1秒重置QPS数据': 'task_host_qps_clean',
+  '每天凌晨3点进行数据归档操作': 'task_share_db',
+  '每天10s进行一次统计': 'task_counter',
+  '每1分钟进行一次延迟信息提取': 'task_delay_info',
+  '每1分钟进行一次配置更新': 'task_load_config',
+  '每1小时进行一次微信提取accesstoken': 'task_reflush_wechat_access_token',
+  '每天早5点删除历史信息': 'task_delete_history_info',
+  '每天30分钟删除历史下载文件': 'task_delete_history_download_file',
+  '每天02:13进行SSL证书申请': 'task_ssl_order_renew',
+  '每天03:00进行查询SSL绑定路径自动加载最新证书': 'task_ssl_path_load',
+  '每天05:00进行批量任务': 'task_batch',
+  '每天06:00进行批量SSL过期检测': 'task_ssl_expire_check',
+  '每天早8晚8进行通知(需要开启通知)': 'task_notice',
+  '每30s进行健康度检测': 'task_health',
+  '每5分钟进行CCWindows旧信息清除': 'task_clear_cc_windows',
+  '每周六晚上23:00进行web文件缓存清除': 'task_clear_webcache',
+  '每天01:00进行GC回收': 'task_gc',
+  '每10s推送系统统计数据': 'task_stats_push',
+  '每天凌晨01:20进行数据库监控': 'task_db_monitor',
+  '每5分钟进行防火墙IP封禁规则清理': 'task_firewall_clean_expired',
+};
+
+function taskMethodName(method: string) {
+  const key = method ? `fe.task.names.${method}` : '';
+  return key && te(key) ? t(key) : method || '-';
+}
+
+function taskName(row: Record<string, any>) {
+  const raw = String(row.task_name || '');
+  const method = zhTaskDefaults[raw] || '';
+  if (method) return taskMethodName(method);
+  if (!raw) return row.task_method ? taskMethodName(row.task_method) : '-';
+  return raw;
+}
 const logContent = ref('');
 const logFilePath = ref('');
 const logOffset = ref(0);
@@ -372,7 +416,7 @@ function getDetail(id: string | number) {
 function handleViewLog(e: { row: Record<string, any> }) {
   const { task_method, task_name } = e.row;
   logCurrentTaskMethod.value = task_method;
-  logCurrentTaskName.value = task_name || task_method;
+  logCurrentTaskName.value = task_name ? taskName(e.row) : taskMethodName(task_method);
   logContent.value = '';
   logFilePath.value = '';
   logOffset.value = 0;

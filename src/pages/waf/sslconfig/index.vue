@@ -30,6 +30,9 @@
           :loading="dataLoading"
           @page-change="rehandlePageChange"
         >
+          <template #expiration_info="{ row }">
+            <span>{{ sslText(row) }}</span>
+          </template>
           <template #bind_hosts="{ row }">
             <span>{{ row.bind_hosts && row.bind_hosts.length > 0 ? row.bind_hosts.join(', ') : '-' }}</span>
           </template>
@@ -69,7 +72,7 @@
     <t-dialog v-model:visible="editFormVisible" :header="t('common.edit')" :width="820" :footer="false">
       <t-form :data="formEditData" :rules="rules" :label-width="220" @submit="onSubmitEdit">
         <t-form-item :label="t('page.ssl.label_valid_to')" name="valid_to">
-          <span>{{ formEditData.valid_to }} ({{ formEditData.expiration_info }})</span>
+          <span>{{ formEditData.valid_to }} ({{ sslText(formEditData) }})</span>
         </t-form-item>
         <t-form-item v-if="formEditData.bind_hosts && formEditData.bind_hosts.length > 0" :label="t('page.ssl.label_bind_hosts')" name="bind_hosts">
           <div>
@@ -178,6 +181,7 @@ import { useI18n } from 'vue-i18n';
 import { MessagePlugin, type FormProps, type PageInfo, type TableProps } from 'tdesign-vue-next';
 import { getOnlineUrl } from '@/utils/usuallytool';
 import { sslConfigListApi, sslConfigDelApi, sslConfigEditApi, sslConfigAddApi } from '@/apis/sslconfig';
+import { formatSslExpiration } from '@/utils/wafLabels';
 
 const INITIAL_DATA = {
   cert_content: '',
@@ -190,6 +194,10 @@ const INITIAL_DATA = {
 };
 
 const { t } = useI18n();
+
+function sslText(row: Record<string, any>) {
+  return formatSslExpiration({ ...row, ssl_expiration_info: row.expiration_info ?? '' });
+}
 
 const addFormVisible = ref(false);
 const editFormVisible = ref(false);

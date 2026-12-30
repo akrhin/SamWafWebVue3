@@ -7,7 +7,7 @@
           <t-button theme="primary" style="margin-left: 15px" @click="handleCaServerMaintenance">
             {{ t('page.ca_server_info.title') }}
           </t-button>
-          <span v-if="srcHostCode != ''">{{ host_dic[srcHostCode] }}</span>
+          <span v-if="srcHostCode != ''">{{ hostDisplayLabel(host_dic[srcHostCode] || '') }}</span>
         </div>
         <div class="right-operation-container">
           <t-form :data="searchformData" layout="inline" colon :style="{ marginBottom: '8px' }">
@@ -39,7 +39,7 @@
           @page-change="rehandlePageChange"
         >
           <template #host_code="{ row }">
-            <span>{{ host_dic[row.host_code] }}</span>
+            <span>{{ hostDisplayLabel(host_dic[row.host_code] || '') }}</span>
           </template>
           <template #apply_status="{ row }">
             <p>{{ sslorderStatusOptions.find((option) => option.value === row.apply_status)?.label || row.apply_status }}</p>
@@ -60,8 +60,8 @@
       <t-form :data="formData" :rules="rules" :label-width="240" @submit="onSubmit">
         <t-form-item :label="t('page.sslorder.label_website')" name="host_code">
           <t-select v-model="formData.host_code" clearable :style="{ width: '480px' }" @change="(v: any) => changeHostCode(String(v ?? ''))">
-            <t-option v-for="(item, index) in host_dic" :key="index" :value="index" :label="item">
-              {{ item }}
+            <t-option v-for="(item, index) in host_dic" :key="index" :value="index" :label="hostDisplayLabel(item)">
+              {{ hostDisplayLabel(item) }}
             </t-option>
           </t-select>
         </t-form-item>
@@ -174,8 +174,8 @@
             :style="{ width: '480px' }"
             @change="(v: any) => changeHostCodeEdit(String(v ?? ''))"
           >
-            <t-option v-for="(item, index) in host_dic" :key="index" :value="index" :label="item">
-              {{ item }}
+            <t-option v-for="(item, index) in host_dic" :key="index" :value="index" :label="hostDisplayLabel(item)">
+              {{ hostDisplayLabel(item) }}
             </t-option>
           </t-select>
         </t-form-item>
@@ -405,6 +405,7 @@ import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { DialogPlugin, MessagePlugin, type FormProps, type PageInfo, type TableProps } from 'tdesign-vue-next';
 import { getOnlineUrl } from '@/utils/usuallytool';
+import { hostDisplayLabel } from '@/utils/wafLabels';
 import { sslOrderAddApi, sslOrderDelApi, sslOrderEditApi, sslOrderListApi } from '@/apis/sslorder';
 import { wafPrivateInfoListApi, wafPrivateInfoEditApi, wafPrivateInfoAddApi, wafPrivateInfoDelApi } from '@/apis/private_info';
 import { allhost, alldomainbyhostcode, getHostDetail } from '@/apis/host';
@@ -623,7 +624,7 @@ function loadCaServerListForMaintenance() {
       }
     })
     .catch((e) => {
-      console.error('获取CA服务器列表失败:', e);
+      console.error('failed to load CA server list:', e);
       caServerList.value = [];
       MessagePlugin.error(t('common.tips.api_error'));
     })
@@ -675,7 +676,7 @@ function deleteCaServer(id: string | number) {
       }
     })
     .catch((e) => {
-      console.error('删除CA服务器失败:', e);
+      console.error('failed to delete CA server:', e);
       MessagePlugin.error(t('common.tips.delete_failed'));
     });
 }
@@ -698,7 +699,7 @@ const onCaServerSubmit: FormProps['onSubmit'] = ({ firstError }) => {
       }
     })
     .catch((e) => {
-      console.error('保存CA服务器失败:', e);
+      console.error('failed to save CA server:', e);
       MessagePlugin.error(t('common.tips.save_failed'));
     });
 };
@@ -721,7 +722,7 @@ function loadCaServerList() {
       }
     })
     .catch((e) => {
-      console.error('获取CA服务器列表异常:', e);
+      console.error('failed to load CA server list:', e);
       sslorderPlatformOptions.value = fallback;
     });
 }
@@ -751,7 +752,7 @@ const onPrivateGroupSubmit: FormProps['onSubmit'] = ({ firstError }) => {
       }
     })
     .catch((e) => {
-      console.error('添加密钥分组失败:', e);
+      console.error('failed to add key group:', e);
       MessagePlugin.error(t('common.tips.save_failed'));
     });
 };
@@ -797,7 +798,7 @@ function getPrivateGroupList(cloudType: string, targetForm: 'add' | 'edit' = 'ad
       }
     })
     .catch((err) => {
-      console.error('获取密钥分组列表失败:', err);
+      console.error('failed to load key groups:', err);
       MessagePlugin.error(t('common.tips.get_failed'));
     });
 }
@@ -818,7 +819,7 @@ function handleSslHttpCheck() {
       sslHttpCheckDialogVisible.value = true;
     })
     .catch((err) => {
-      console.error('获取证书文件验证方式配置失败:', err);
+      console.error('failed to load cert file verification config:', err);
       MessagePlugin.error(t('common.tips.api_error'));
     });
 }
@@ -835,7 +836,7 @@ const onSubmitSslHttpCheck: FormProps['onSubmit'] = ({ validateResult }) => {
         }
       })
       .catch((err) => {
-        console.error('保存证书文件验证方式配置失败:', err);
+        console.error('failed to save cert file verification config:', err);
         MessagePlugin.error(t('common.tips.save_failed'));
       });
   }
@@ -879,7 +880,7 @@ function handleDeletePrivateInfo(keyName: string, cloudType: string, groupName: 
           }
         })
         .catch((e) => {
-          console.error('删除私钥失败:', e);
+          console.error('failed to delete private key:', e);
           MessagePlugin.error(t('common.tips.delete_failed'));
         })
         .finally(() => {
@@ -1051,9 +1052,17 @@ function loadHostList() {
     allhost()
       .then((res) => {
         if (res.code === 0) {
-          (res.data as { value: string; label: string }[]).forEach((item) => {
-            // SSL 申请不针对全局网站
-            if (item.label === '全局网站:0') return;
+          (res.data as { value: string; label: string; pre_host?: string; global_host?: number }[]).forEach((item) => {
+            // SSL 申请不针对全局网站（兼容旧中文标签与本地化标签）
+            const rawLabel = String(item.label ?? '').trim();
+            const isGlobal =
+              item.global_host === 1 ||
+              item.pre_host === '全局网站:0' ||
+              rawLabel === '全局网站:0' ||
+              rawLabel.startsWith('全局网站') ||
+              rawLabel.startsWith(hostDisplayLabel('全局网站:0')) ||
+              /^(Global site|All sites)/i.test(rawLabel);
+            if (isGlobal) return;
             host_dic.value[item.value] = item.label;
           });
         }

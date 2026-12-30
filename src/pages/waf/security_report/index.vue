@@ -175,7 +175,11 @@ const defaults = (): ReportConfig => ({
 const config = reactive(defaults());
 const configKeys = Object.keys(defaults()) as (keyof ReportConfig)[];
 const kinds: ReportKind[] = ['daily', 'weekly', 'monthly'];
-const languages = [{ value: 'zh-CN', label: '中文' }, { value: 'en-US', label: 'English' }];
+// Report document language is independent of UI locale: backend report generator accepts only zh-CN/en-US (wafreport/config.go).
+const languages = computed(() => [
+  { value: 'zh-CN', label: t('fe.report.lang_zh') },
+  { value: 'en-US', label: t('fe.report.lang_en') },
+]);
 const tab = ref('settings');
 const allowed = ref(false);
 const denied = ref(false);

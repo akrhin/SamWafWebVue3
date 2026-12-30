@@ -8,8 +8,14 @@
   <meta name="referrer" content="no-referrer" />
   <script>
     try {
-      var lang = (localStorage.getItem('lang') || 'zh_CN').toLowerCase();
-      document.documentElement.lang = lang.indexOf('ru') === 0 ? 'ru' : lang.indexOf('en') === 0 ? 'en' : 'zh-CN';
+      var normalize = function (value) {
+        var v = String(value || '').trim().toLowerCase().replace(/_/g, '-');
+        if (v === 'ru' || v.indexOf('ru-') === 0) return 'ru';
+        if (v === 'en' || v.indexOf('en-') === 0) return 'en';
+        if (v === 'zh' || v.indexOf('zh-') === 0) return 'zh-CN';
+        return '';
+      };
+      document.documentElement.lang = normalize(localStorage.getItem('lang')) || normalize(navigator.language) || 'en';
     } catch (e) {}
   </script>
   <title>SamWaf</title>
