@@ -121,6 +121,32 @@
               <div class="form-item-tips">{{ t('page.path_rule.response_time_out_tips') }}</div>
             </div>
           </t-form-item>
+          <t-collapse v-model="addTransportCollapse" class="transport-collapse">
+            <t-collapse-panel value="transport" :header="t('page.path_rule.transport_section')">
+              <div class="form-item-tips transport-tips">{{ t('page.path_rule.transport_tips') }}</div>
+              <t-form-item :label="t('page.host.transport.max_idle_conns')" :label-width="170">
+                <t-input-number v-model="addTransport.max_idle_conns" :style="{ width: '150px' }" :min="0" />
+              </t-form-item>
+              <t-form-item :label="t('page.host.transport.max_idle_conns_per_host')" :label-width="170">
+                <t-input-number v-model="addTransport.max_idle_conns_per_host" :style="{ width: '150px' }" :min="0" />
+              </t-form-item>
+              <t-form-item :label="t('page.host.transport.max_conns_per_host')" :label-width="170">
+                <t-input-number v-model="addTransport.max_conns_per_host" :style="{ width: '150px' }" :min="0" />
+              </t-form-item>
+              <t-form-item :label="t('page.host.transport.idle_conn_timeout')" :label-width="170">
+                <t-input-number v-model="addTransport.idle_conn_timeout" :style="{ width: '150px' }" :min="0" />
+                <span class="unit-label">{{ t('page.path_rule.unit_seconds') }}</span>
+              </t-form-item>
+              <t-form-item :label="t('page.host.transport.tls_handshake_timeout')" :label-width="170">
+                <t-input-number v-model="addTransport.tls_handshake_timeout" :style="{ width: '150px' }" :min="0" />
+                <span class="unit-label">{{ t('page.path_rule.unit_seconds') }}</span>
+              </t-form-item>
+              <t-form-item :label="t('page.host.transport.expect_continue_timeout')" :label-width="170">
+                <t-input-number v-model="addTransport.expect_continue_timeout" :style="{ width: '150px' }" :min="0" />
+                <span class="unit-label">{{ t('page.path_rule.unit_seconds') }}</span>
+              </t-form-item>
+            </t-collapse-panel>
+          </t-collapse>
           <t-form-item :label="t('page.path_rule.record_access_log')" name="record_access_log">
             <div>
               <t-radio-group v-model="formData.record_access_log">
@@ -264,6 +290,32 @@
               <div class="form-item-tips">{{ t('page.path_rule.response_time_out_tips') }}</div>
             </div>
           </t-form-item>
+          <t-collapse v-model="editTransportCollapse" class="transport-collapse">
+            <t-collapse-panel value="transport" :header="t('page.path_rule.transport_section')">
+              <div class="form-item-tips transport-tips">{{ t('page.path_rule.transport_tips') }}</div>
+              <t-form-item :label="t('page.host.transport.max_idle_conns')" :label-width="170">
+                <t-input-number v-model="editTransport.max_idle_conns" :style="{ width: '150px' }" :min="0" />
+              </t-form-item>
+              <t-form-item :label="t('page.host.transport.max_idle_conns_per_host')" :label-width="170">
+                <t-input-number v-model="editTransport.max_idle_conns_per_host" :style="{ width: '150px' }" :min="0" />
+              </t-form-item>
+              <t-form-item :label="t('page.host.transport.max_conns_per_host')" :label-width="170">
+                <t-input-number v-model="editTransport.max_conns_per_host" :style="{ width: '150px' }" :min="0" />
+              </t-form-item>
+              <t-form-item :label="t('page.host.transport.idle_conn_timeout')" :label-width="170">
+                <t-input-number v-model="editTransport.idle_conn_timeout" :style="{ width: '150px' }" :min="0" />
+                <span class="unit-label">{{ t('page.path_rule.unit_seconds') }}</span>
+              </t-form-item>
+              <t-form-item :label="t('page.host.transport.tls_handshake_timeout')" :label-width="170">
+                <t-input-number v-model="editTransport.tls_handshake_timeout" :style="{ width: '150px' }" :min="0" />
+                <span class="unit-label">{{ t('page.path_rule.unit_seconds') }}</span>
+              </t-form-item>
+              <t-form-item :label="t('page.host.transport.expect_continue_timeout')" :label-width="170">
+                <t-input-number v-model="editTransport.expect_continue_timeout" :style="{ width: '150px' }" :min="0" />
+                <span class="unit-label">{{ t('page.path_rule.unit_seconds') }}</span>
+              </t-form-item>
+            </t-collapse-panel>
+          </t-collapse>
           <t-form-item :label="t('page.path_rule.record_access_log')" name="record_access_log">
             <div>
               <t-radio-group v-model="formEditData.record_access_log">
@@ -363,11 +415,30 @@ const INITIAL_DATA = {
   remote_scheme: 'auto',
   record_access_log: '0',
   response_time_out: '0',
+  transport_json: '',
   static_root: '',
   spa_fallback: '0',
   redirect_url: '',
   redirect_code: '302',
   remarks: '',
+};
+
+interface PathTransportConfig {
+  max_idle_conns: number;
+  max_idle_conns_per_host: number;
+  max_conns_per_host: number;
+  idle_conn_timeout: number;
+  tls_handshake_timeout: number;
+  expect_continue_timeout: number;
+}
+
+const INITIAL_PATH_TRANSPORT: PathTransportConfig = {
+  max_idle_conns: 0,
+  max_idle_conns_per_host: 0,
+  max_conns_per_host: 0,
+  idle_conn_timeout: 0,
+  tls_handshake_timeout: 0,
+  expect_continue_timeout: 0,
 };
 
 const props = defineProps<{ propHostCode?: string }>();
@@ -379,6 +450,10 @@ const editFormVisible = ref(false);
 const confirmVisible = ref(false);
 const formData = ref<Record<string, any>>({ ...INITIAL_DATA });
 const formEditData = ref<Record<string, any>>({ ...INITIAL_DATA });
+const addTransport = ref<PathTransportConfig>({ ...INITIAL_PATH_TRANSPORT });
+const editTransport = ref<PathTransportConfig>({ ...INITIAL_PATH_TRANSPORT });
+const addTransportCollapse = ref<string[]>([]);
+const editTransportCollapse = ref<string[]>([]);
 
 const rules: FormProps['rules'] = {
   host_code: [{ required: true, message: t('common.placeholder') + t('page.path_rule.host_code'), type: 'error' }],
@@ -534,6 +609,8 @@ function rehandlePageChange(pageInfo: PageInfo) {
 
 function handleAdd() {
   formData.value = { ...INITIAL_DATA, host_code: props.propHostCode || '' };
+  addTransport.value = { ...INITIAL_PATH_TRANSPORT };
+  addTransportCollapse.value = [];
   addFormVisible.value = true;
 }
 
@@ -547,7 +624,7 @@ function handleClickDelete(e: { rowIndex: number }) {
   confirmVisible.value = true;
 }
 
-function buildPostData(src: Record<string, any>) {
+function buildPostData(src: Record<string, any>, transportCfg?: PathTransportConfig) {
   const d = { ...src };
   d.match_type = Number(d.match_type);
   d.priority = Number(d.priority);
@@ -558,7 +635,38 @@ function buildPostData(src: Record<string, any>) {
   d.redirect_code = Number(d.redirect_code);
   d.record_access_log = Number(d.record_access_log);
   d.response_time_out = Number(d.response_time_out);
+  if (d.target_type === 1 && transportCfg) {
+    const clean: PathTransportConfig = {
+      max_idle_conns: Math.max(0, parseInt(String(transportCfg.max_idle_conns), 10) || 0),
+      max_idle_conns_per_host: Math.max(0, parseInt(String(transportCfg.max_idle_conns_per_host), 10) || 0),
+      max_conns_per_host: Math.max(0, parseInt(String(transportCfg.max_conns_per_host), 10) || 0),
+      idle_conn_timeout: Math.max(0, parseInt(String(transportCfg.idle_conn_timeout), 10) || 0),
+      tls_handshake_timeout: Math.max(0, parseInt(String(transportCfg.tls_handshake_timeout), 10) || 0),
+      expect_continue_timeout: Math.max(0, parseInt(String(transportCfg.expect_continue_timeout), 10) || 0),
+    };
+    const hasCustom = Object.values(clean).some((v) => v > 0);
+    d.transport_json = hasCustom ? JSON.stringify(clean) : '';
+  } else {
+    d.transport_json = '';
+  }
   return d;
+}
+
+function parsePathTransport(raw: unknown): PathTransportConfig {
+  const res: PathTransportConfig = { ...INITIAL_PATH_TRANSPORT };
+  if (!raw || typeof raw !== 'string') return res;
+  try {
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed === 'object') {
+      (Object.keys(INITIAL_PATH_TRANSPORT) as (keyof PathTransportConfig)[]).forEach((k) => {
+        const v = parseInt(String(parsed[k]), 10);
+        res[k] = Number.isFinite(v) && v > 0 ? v : 0;
+      });
+    }
+  } catch (e) {
+    console.error('解析路径规则 transport_json 失败', e);
+  }
+  return res;
 }
 
 const onSubmit: FormProps['onSubmit'] = ({ firstError }) => {
@@ -566,7 +674,7 @@ const onSubmit: FormProps['onSubmit'] = ({ firstError }) => {
     MessagePlugin.warning(firstError);
     return;
   }
-  wafPathRuleAddApi(buildPostData(formData.value))
+  wafPathRuleAddApi(buildPostData(formData.value, addTransport.value))
     .then((res) => {
       if (res.code === 0) {
         MessagePlugin.success(res.msg);
@@ -585,7 +693,7 @@ const onSubmitEdit: FormProps['onSubmit'] = ({ firstError }) => {
     MessagePlugin.warning(firstError);
     return;
   }
-  wafPathRuleEditApi(buildPostData(formEditData.value))
+  wafPathRuleEditApi(buildPostData(formEditData.value, editTransport.value))
     .then((res) => {
       if (res.code === 0) {
         MessagePlugin.success(res.msg);
@@ -630,6 +738,9 @@ function getDetail(id: string | number) {
         // 存量规则 remote_scheme 为空串，归一为 auto（跟随客户端）
         if (!d.remote_scheme) d.remote_scheme = 'auto';
         formEditData.value = { ...INITIAL_DATA, ...d };
+        editTransport.value = parsePathTransport(d.transport_json);
+        const hasCustom = Object.values(editTransport.value).some((v) => v > 0);
+        editTransportCollapse.value = hasCustom ? ['transport'] : [];
       }
     })
     .catch((e: Error) => console.log(e));
@@ -655,5 +766,18 @@ onMounted(() => {
   font-size: 12px;
   margin-top: 4px;
   line-height: 1.5;
+}
+
+.transport-collapse {
+  margin: 0 0 16px 0;
+}
+
+.transport-tips {
+  margin: 0 0 12px 0;
+}
+
+.unit-label {
+  margin-left: 8px;
+  color: #666;
 }
 </style>
