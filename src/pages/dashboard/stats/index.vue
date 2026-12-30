@@ -77,7 +77,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
+import { computed, nextTick, onActivated, onBeforeUnmount, onDeactivated, onMounted, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import * as echarts from 'echarts/core';
 import { GridComponent, LegendComponent, TitleComponent, TooltipComponent } from 'echarts/components';
@@ -225,13 +225,24 @@ onMounted(() => {
   startHeartbeatMonitoring();
 });
 
+onActivated(() => {
+  startHeartbeatMonitoring();
+});
+
+onDeactivated(() => {
+  stopHeartbeatMonitoring();
+});
+
 onBeforeUnmount(() => {
   [qpsChart, queueChart, responseTimeChart, systemResourceChart, networkTrafficChart].forEach((chart) => chart?.dispose());
   window.removeEventListener('resize', resizeHandler);
   stopHeartbeatMonitoring();
 });
 
+let heartbeatInFlight = false;
+
 function startHeartbeatMonitoring() {
+  stopHeartbeatMonitoring();
   heartbeatInterval = setInterval(() => {
     sendHeartbeat();
   }, heartbeatIntervalTime);
@@ -245,6 +256,10 @@ function stopHeartbeatMonitoring() {
 }
 
 async function sendHeartbeat() {
+  if (heartbeatInFlight) {
+    return;
+  }
+  heartbeatInFlight = true;
   const startTime = Date.now();
   try {
     const response = await heartbeat_api();
@@ -252,7 +267,7 @@ async function sendHeartbeat() {
     statsStore.addResponseTimeData({
       timestamp: endTime,
       responseTime: endTime - startTime,
-      status: (response as any).code === 200 ? 'success' : 'error',
+      status: (response as any)?.code === 0 ? 'success' : 'error',
     });
   } catch (error) {
     const endTime = Date.now();
@@ -262,6 +277,8 @@ async function sendHeartbeat() {
       status: 'error',
     });
     console.error('心跳请求失败:', error);
+  } finally {
+    heartbeatInFlight = false;
   }
 }
 
