@@ -528,9 +528,10 @@ const ruleStatusOptions = computed(() => [
   { label: t('page.rule.rule_off'), value: 0 },
 ]);
 
-// 命中动作：拦截 / 放行 / 仅记录
+// 命中动作：拦截 / 直接断开连接 (444) / 放行 / 仅记录
 const ruleActionOptions = computed(() => [
   { label: t('page.rule.detail.rule_action_deny'), value: 'deny' },
+  { label: t('page.rule.detail.rule_action_drop'), value: 'drop' },
   { label: t('page.rule.detail.rule_action_allow'), value: 'allow' },
   { label: t('page.rule.detail.rule_action_log'), value: 'log' },
 ]);
@@ -680,6 +681,7 @@ function buildRuleExamples() {
   return [
     // ===== 命中动作 =====
     mk({ cat: 'action', action: 'deny', title: t('page.rule.example_action_deny_title'), desc: t('page.rule.example_action_deny_desc'), cond: 'MF.URL.Contains("/wp-admin") == true', then: 'RF.Deny();', effect: t('page.rule.example_action_deny_effect') }),
+    mk({ cat: 'action', action: 'drop', title: t('page.rule.example_action_drop_title'), desc: t('page.rule.example_action_drop_desc'), cond: 'MF.URL.Contains("/.env") == true', then: 'RF.Drop();', effect: t('page.rule.example_action_drop_effect') }),
     mk({ cat: 'action', action: 'ban', title: t('page.rule.example_action_ban_title'), desc: t('page.rule.example_action_ban_desc'), cond: 'MF.URL.Contains("/wp-admin") == true', then: 'RF.Ban(10);', effect: t('page.rule.example_action_ban_effect') }),
     mk({ cat: 'action', action: 'allow', title: t('page.rule.example_action_allow_title'), desc: t('page.rule.example_action_allow_desc'), cond: 'RF.IPInCIDR(MF.SRC_IP, "192.168.0.0/16") == true && MF.URL.HasPrefix("/admin") == true', then: 'RF.Allow();', salience: 100, effect: t('page.rule.example_action_allow_effect') }),
     mk({ cat: 'action', action: 'allow', title: t('page.rule.example_action_allow_skip_title'), desc: t('page.rule.example_action_allow_skip_desc'), cond: 'RF.IPEquals(MF.SRC_IP, "10.0.0.5") == true', then: 'RF.Allow("CC", "AI");', salience: 100, effect: t('page.rule.example_action_allow_skip_effect') }),
@@ -990,6 +992,7 @@ function escapeGrlString(s: any): string {
 // 根据界面选择生成 then 块里的动作语句
 function genRuleActionStmt(): string {
   const action = formData.value.rule_action || 'deny';
+  if (action === 'drop') return 'RF.Drop();';
   if (action === 'log') return 'RF.Log();';
   if (action === 'allow') {
     const skips = (formData.value.rule_action_skips || []).map((m: any) => String(m).toUpperCase());
@@ -1146,6 +1149,8 @@ function ruleActionTheme(action: string) {
 }
 function ruleActionLabel(action: string) {
   switch (action) {
+    case 'drop':
+      return t('page.rule.detail.rule_action_drop');
     case 'allow':
       return t('page.rule.detail.rule_action_allow');
     case 'log':
